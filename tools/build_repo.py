@@ -150,6 +150,9 @@ def main():
     write(os.path.join(OUT, 'addons.xml'), addons)
     write(os.path.join(OUT, 'addons.xml.md5'), md5(addons).encode())
     write(os.path.join(OUT, 'index.html'), home_html(root_links))
+    img = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'site', 'img')
+    for name in sorted(os.listdir(img)) if os.path.isdir(img) else []:
+        write(os.path.join(OUT, 'img', name), open(os.path.join(img, name), 'rb').read())
     write(os.path.join(OUT, '.nojekyll'), b'')
     print('Repository generated in docs/')
 
