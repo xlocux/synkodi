@@ -36,7 +36,14 @@ Synkodi keeps several Firesticks aligned through a **private GitHub repo** (e.g.
 | Watched state and **resume points** | Stream4Me `viewed` table in `db.sqlite`, exported as `s4me/viewed.json`, merged per key (the furthest position wins) |
 | Add-on settings, `sources.xml` | files under `special://profile/` as listed in `synkodi.json`; if two devices change the same file the remote one wins and the local copy is saved in `addon_data/script.synkodi/conflicts/` |
 
-The token lives in `addon_data/script.synkodi/` and is **never synced**.
+The GitHub token is kept in Kodi's app-private folder (not in the shared `Android/data` area, where other apps and adb can read it) and is **never synced**; the setting only shows `(stored privately)`.
+
+Safety and resource limits (all local, the remote manifest cannot lift them):
+- only `sources.xml` and the Stream4Me / World Live TV Helper data folders can be written, whatever `synkodi.json` says;
+- a sync that would delete more than `max_deletes` files (default 50), or that would empty favourites / watched state, is refused and you are notified;
+- file contents are read only when needed, the first-sync zip goes to disk, and `state.json` is written once per sync;
+- a light sync costs a single request when nothing changed on GitHub or on the device;
+- only one sync runs at a time; conflict backups older than 30 days are deleted.
 
 - **Full sync** (all files): at start-up and every N minutes (default 30).
 - **Light sync** (favourites + watched/resume points only, a few seconds): when playback stops, at start-up and every minute,
@@ -45,7 +52,8 @@ The token lives in `addon_data/script.synkodi/` and is **never synced**.
 
 ### Setup
 1. On GitHub create the private repo `synkodi-config` and a **fine-grained token** with *Contents: Read and write* on that repo only.
-2. On every Firestick: **Synkodi -> Enter GitHub token from phone (QR code)**: scan the QR code with your phone and paste the token into the web form (no typing with the remote). You can also use **Configure** to type repo, token and device name by hand. Both are available from the add-on settings too, together with **Uninstall Synkodi...**.
+2. On every Firestick: **Synkodi -> Enter GitHub token from phone (QR code)**: scan the QR code with your phone and paste the token into the web form (no typing with the remote). You can also use **Configure** to type repo, token and device name by hand. Both are available from the add-on settings too, together with **Uninstall Synkodi...** (it never touches the repository or other add-ons' data; the token and sync state are removed only if you choose so).
+   The QR page runs over plain HTTP on your local network, behind a one-time random address, and closes after the first save or 5 minutes; the token is checked against GitHub before it is stored.
 3. First Firestick: **Sync now** (creates the manifest and uploads). Other Firesticks: **Receive only** the first time, then it is automatic.
 
 Restart Kodi after receiving add-on settings. To change what is synced edit `synkodi.json` in the config repo

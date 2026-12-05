@@ -52,7 +52,7 @@ class Favourites(Virtual):
         res = rpc('Favourites.GetFavourites', {'properties': self.PROPS})
         out = []
         for f in res.get('favourites') or []:
-            if f.get('type') == 'unknown':
+            if f.get('type') in (None, 'unknown'):
                 continue
             out.append(dict((k, v) for k, v in f.items() if v not in (None, '')))
         # canonical order, otherwise two devices keep sending the list back and forth
@@ -71,7 +71,7 @@ class Favourites(Virtual):
     def apply(self, target):
         # AddFavourite is a toggle: adds if missing, removes if present
         cur = dict((fav_key(f), f) for f in self.read())
-        want = dict((fav_key(f), f) for f in target)
+        want = dict((fav_key(f), f) for f in target if f.get('type'))
         for k, f in cur.items():
             if k not in want:
                 rpc('Favourites.AddFavourite', self._params(f))
@@ -84,6 +84,7 @@ class S4MeViewed(Virtual):
     """Stream4Me 'viewed' table: tmdb_id -> seconds (movies) or {"SxE": seconds} (series)."""
     name = 's4me_viewed'
     path = 's4me/viewed.json'
+    _rows = {}
 
     def empty(self):
         return {}
@@ -106,6 +107,7 @@ class S4MeViewed(Virtual):
                 out[str(k)] = plain_loads(bytes(v))
             except Exception:
                 continue
+        self._rows = out           # apply() touches only what changed since this read, nothing newer
         return out
 
     def merge(self, base, local, remote):
@@ -114,11 +116,12 @@ class S4MeViewed(Virtual):
     def apply(self, target):
         con = self._db()
         try:
-            have = set(r[0] for r in con.execute('SELECT key FROM viewed'))
             for k, v in target.items():
+                if self._rows.get(k, self) == v:
+                    continue
                 blob = sqlite3.Binary(pickle.dumps(v, protocol=pickle.HIGHEST_PROTOCOL))
                 con.execute('REPLACE INTO viewed (key, value) VALUES (?, ?)', (k, blob))
-            for k in have - set(target):
+            for k in set(self._rows) - set(target):
                 con.execute('DELETE FROM viewed WHERE key = ?', (k,))
             con.commit()
         finally:

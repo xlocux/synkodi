@@ -43,7 +43,6 @@ def enabled():
     return app.addon().getSettingBool('auto_sync') and app.configured()
 
 
-
 monitor = xbmc.Monitor()
 # let Kodi finish starting up
 if not monitor.waitForAbort(15):
@@ -53,18 +52,19 @@ if not monitor.waitForAbort(15):
     next_lite = 0
     while not monitor.abortRequested():
         now = time.time()
-        if enabled():
-            if now >= next_full:
-                app.run_sync(mode(), quiet=True)
-                minutes = max(5, app.addon().getSettingInt('sync_interval') or 30)
-                next_full = time.time() + minutes * 60
-                next_lite = time.time() + LITE_EVERY
-            elif watcher.due and now >= watcher.due:
-                watcher.due = 0
-                app.run_sync(mode(), quiet=True, lite=True)
-                next_lite = time.time() + LITE_EVERY
-            elif now >= next_lite and not watcher.isPlaying():
-                app.run_sync(mode(), quiet=True, lite=True)
-                next_lite = time.time() + LITE_EVERY
-        if monitor.waitForAbort(3):
+        full = now >= next_full
+        lite = bool(watcher.due and now >= watcher.due) or (now >= next_lite and not watcher.isPlaying())
+        if (full or lite) and not enabled():
+            next_full = next_lite = now + 60        # not set up yet: look again in a minute
+            watcher.due = 0
+        elif full:
+            app.run_sync(mode(), quiet=True)
+            minutes = max(5, app.addon().getSettingInt('sync_interval') or 30)
+            next_full = time.time() + minutes * 60
+            next_lite = time.time() + LITE_EVERY
+        elif lite:
+            watcher.due = 0
+            app.run_sync(mode(), quiet=True, lite=True)
+            next_lite = time.time() + LITE_EVERY
+        if monitor.waitForAbort(5):
             break

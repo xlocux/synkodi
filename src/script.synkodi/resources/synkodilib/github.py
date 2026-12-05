@@ -6,18 +6,20 @@ even when many files change.
 """
 import base64
 import hashlib
-import io
 import json
 import os
 import re
+import shutil
 import ssl
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
 
 API = 'https://api.github.com'
-MAX_DOWNLOAD = 200 * 1024 * 1024
+MAX_DOWNLOAD = 64 * 1024 * 1024    # whole-repo zip, kept on disk, never in memory
+MAX_ZIP_FILE = 4 * 1024 * 1024     # a bigger file inside the zip is skipped
 _REPO_RE = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z')
 _BRANCH_RE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_./-]*\Z')
 
@@ -50,7 +52,7 @@ def _ssl_context(cafile=None):
 
 
 class GitHub(object):
-    def __init__(self, repo, token, branch='main', cafile=None, timeout=30):
+    def __init__(self, repo, token, branch='main', cafile=None, timeout=30, tmp=None):
         self.repo = repo.strip().strip('/')
         self.token = token.strip()
         self.branch = branch.strip() or 'main'
@@ -59,10 +61,11 @@ class GitHub(object):
         if not _BRANCH_RE.match(self.branch) or '..' in self.branch:
             raise GitHubError(0, 'invalid branch name')
         self.timeout = timeout
+        self.tmp = tmp          # folder for the temporary zip (None: system default)
         self.ctx = _ssl_context(cafile)
         self._opener = urllib.request.build_opener(
             urllib.request.HTTPSHandler(context=self.ctx), _SameHostRedirect)
-        self.cache = {}   # sha -> contenuto, riempita da prefetch()
+        self.cache = {}   # sha -> content, filled by prefetch(), each entry is dropped when read
 
     # -- HTTP -------------------------------------------------------------
     def _req(self, method, path, body=None):
@@ -88,7 +91,7 @@ class GitHub(object):
                 raise EmptyRepo(e.code, msg)
             raise GitHubError(e.code, msg)
 
-    # -- lettura ----------------------------------------------------------
+    # -- read ----------------------------------------------------------
     def head(self):
         """sha of the commit at the tip of the branch (EmptyRepo if the repo is empty)."""
         try:
@@ -112,30 +115,35 @@ class GitHub(object):
 
     def blob(self, sha):
         if sha in self.cache:
-            return self.cache[sha]
+            return self.cache.pop(sha)
         b = self._req('GET', '/git/blobs/%s' % sha)
         return base64.b64decode(b['content'])
 
-    def _download(self, url):
+    def _download(self, url, out):
+        """stream url into the open file `out`, at most MAX_DOWNLOAD bytes."""
         req = urllib.request.Request(url)
         req.add_header('Authorization', 'Bearer ' + self.token)
         req.add_header('User-Agent', 'synkodi')
         with self._opener.open(req, timeout=300) as r:
-            data = r.read(MAX_DOWNLOAD + 1)
-        if len(data) > MAX_DOWNLOAD:
-            raise GitHubError(0, 'download too large')
-        return data
+            shutil.copyfileobj(r, out, 64 * 1024)
+            if out.tell() > MAX_DOWNLOAD:
+                raise GitHubError(0, 'download too large')
+        out.seek(0)
 
     def prefetch(self, wanted, threshold=25):
         """wanted: {path: sha}. When there are many, download the WHOLE repo as one zip
         (1 request instead of one per file) and fill the cache with the wanted blobs."""
         if len(wanted) <= threshold:
             return
-        data = self._download('%s/repos/%s/zipball/%s' % (API, self.repo, self.head()))
         want = set(wanted.values())
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
+        with tempfile.TemporaryFile(dir=self.tmp) as tmp:
+            self._download('%s/repos/%s/zipball/%s' % (API, self.repo, self.head()), tmp)
+            self._fill_cache(tmp, wanted, want)
+
+    def _fill_cache(self, fileobj, wanted, want):
+        with zipfile.ZipFile(fileobj) as z:
             for info in z.infolist():
-                if info.is_dir() or '/' not in info.filename:
+                if info.is_dir() or '/' not in info.filename or info.file_size > MAX_ZIP_FILE:
                     continue
                 path = info.filename.split('/', 1)[1]
                 if path not in wanted:
@@ -145,7 +153,7 @@ class GitHub(object):
                 if sha in want:
                     self.cache[sha] = content
 
-    # -- scrittura --------------------------------------------------------
+    # -- write --------------------------------------------------------
     def init_empty(self, path, data, message):
         """First commit on an empty repo (the Git Data API does not work while it is empty)."""
         self._req('PUT', '/contents/%s' % path, {

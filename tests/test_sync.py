@@ -253,12 +253,11 @@ def test_github_bulk():
                 return {'object': {'sha': 'h1'}}
             return {}
 
-        def _download(self, url):
-            buf = io.BytesIO()
-            with zipfile.ZipFile(buf, 'w') as z:
+        def _download(self, url, out):
+            with zipfile.ZipFile(out, 'w') as z:
                 for i in range(100):
                     z.writestr('repo-abc/profile/f%d.strm' % i, 'x%d' % i)
-            return buf.getvalue()
+            out.seek(0)
 
     gh = G('u/r', 'tok')
     changes = dict(('profile/f%d.strm' % i, ('x%d' % i).encode()) for i in range(1000))
@@ -269,6 +268,7 @@ def test_github_bulk():
     wanted = dict(('profile/f%d.strm' % i, sync.git_sha(('x%d' % i).encode())) for i in range(100))
     gh.prefetch(wanted)
     assert len(gh.cache) == 100 and gh.blob(wanted['profile/f7.strm']) == b'x7'
+    assert len(gh.cache) == 99      # a blob is dropped from memory once it has been read
     print('chunked commit + zip prefetch ok (%d requests for 1001 files)' % len(calls))
 
 
@@ -289,7 +289,10 @@ def test_security():
     sel = sync.Selector(evil, [])
     for rel in ('addon_data/script.synkodi/settings.xml', 'passwords.xml', 'keymaps/k.xml', 'advancedsettings.xml'):
         assert not sel.match(rel), rel
-    assert sel.match('guisettings.xml')
+    # ...and a manifest cannot reach outside the local allow-list (e.g. autoexec.py, other add-ons)
+    for rel in ('guisettings.xml', 'autoexec.py', 'addon_data/plugin.video.other/settings.xml'):
+        assert not sel.match(rel), rel
+    assert sel.match('addon_data/plugin.video.s4me/videolibrary/a.strm') and sel.match('sources.xml')
 
     # 2. a remote that suddenly lacks most files is refused, nothing is deleted here
     tmp = tempfile.mkdtemp()
@@ -367,6 +370,69 @@ def test_security():
         raise AssertionError('pickle with a function was accepted')
     except pickle.UnpicklingError:
         pass
+    # 6. a remote list that suddenly holds far fewer entries is not applied
+    tmp = tempfile.mkdtemp()
+    try:
+        gh = FakeGH()
+        a, b = Device(gh, 'A', tmp), Device(gh, 'B', tmp)
+        a.fav.items = [{'type': 'window', 'title': 'f%d' % i, 'path': 'p%d' % i} for i in range(20)]
+        a.sync(); b.sync()
+        assert len(b.fav.items) == 20
+        a.fav.items = []
+        a.sync()
+        try:
+            b.sync()
+            raise AssertionError('emptied favourites were applied')
+        except sync.Refused:
+            pass
+        assert len(b.fav.items) == 20
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # 7. token store: with no private folder the setting is not rewritten on every read;
+    #    with one, a typed token moves there and clearing removes it
+    from synkodilib import vault
+
+    class FakeAddon(object):
+        def __init__(self, v):
+            self.v, self.writes = v, 0
+
+        def getSetting(self, k):
+            return self.v
+
+        def setSetting(self, k, v):
+            self.v, self.writes = v, self.writes + 1
+    vault._private_dir = lambda: None
+    ad = FakeAddon('tok123')
+    for _ in range(5):
+        assert vault.load(ad) == 'tok123'
+    assert ad.writes == 0
+    priv = tempfile.mkdtemp()
+    try:
+        vault._private_dir = lambda: priv
+        assert vault.load(ad) == 'tok123' and ad.v == vault.MARK and ad.writes == 1
+        assert vault.load(ad) == 'tok123' and ad.writes == 1
+        vault.save(ad, '')
+        assert not os.path.exists(os.path.join(priv, vault.FILE)) and vault.load(ad) == ''
+    finally:
+        shutil.rmtree(priv, ignore_errors=True)
+
+    # 8. light sync does not download the tree when GitHub and this device are unchanged
+    tmp = tempfile.mkdtemp()
+    try:
+        gh = FakeGH()
+        a = Device(gh, 'A', tmp)
+        a.fav.items = [f('x')]
+        a.sync()
+        seen = []
+        orig = gh.tree
+        gh.tree = lambda sha: (seen.append(sha), orig(sha))[1]
+        a.sync(lite=True)
+        assert not seen, 'light sync downloaded the tree for nothing'
+        a.fav.items = [f('x'), f('y')]
+        a.sync(lite=True)
+        assert seen and len(gh.blobs) > 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     print('security checks ok')
 
 

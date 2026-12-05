@@ -33,6 +33,19 @@ def _write(path, text):
     os.replace(tmp, path)
 
 
+def _set(addon, value):
+    if addon.getSetting(SETTING) != value:      # do not rewrite settings.xml for nothing
+        addon.setSetting(SETTING, value)
+
+
+def _remove(d):
+    if d:
+        try:
+            os.remove(os.path.join(d, FILE))
+        except OSError:
+            pass
+
+
 def save(addon, token):
     """Store the token; returns True if it is in the private folder."""
     token = token.strip()
@@ -40,11 +53,13 @@ def save(addon, token):
     if d and token:
         try:
             _write(os.path.join(d, FILE), token)
-            addon.setSetting(SETTING, MARK)
+            _set(addon, MARK)
             return True
         except OSError:
             pass
-    addon.setSetting(SETTING, token)
+    if not token:
+        _remove(d)
+    _set(addon, token)
     return False
 
 
@@ -58,16 +73,11 @@ def load(addon):
                 return f.read().strip()
         except (OSError, TypeError):
             return ''
-    if value:
+    if value and _private_dir():
         save(addon, value)
     return value
 
 
 def clear(addon):
-    d = _private_dir()
-    if d:
-        try:
-            os.remove(os.path.join(d, FILE))
-        except OSError:
-            pass
+    _remove(_private_dir())
     addon.setSetting(SETTING, '')

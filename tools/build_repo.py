@@ -100,7 +100,8 @@ def refresh_vendor():
         old = open(VENDOR_S4ME, 'rb').read() if os.path.isfile(VENDOR_S4ME) else b''
         if data != old:
             write(VENDOR_S4ME, data)
-            print('  Stream4Me installer updated from %s' % UPSTREAM_S4ME)
+            print('  Stream4Me installer updated from %s (sha256 %s): check the diff before publishing'
+                  % (UPSTREAM_S4ME, hashlib.sha256(data).hexdigest()))
         else:
             print('  Stream4Me installer already up to date')
     except Exception as e:  # offline or site down: use the local copy

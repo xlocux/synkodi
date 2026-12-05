@@ -56,6 +56,21 @@ def _notify_refused(msg):
         notify('Sync stopped: ' + msg, 15000)
 
 
+def _lock(path):
+    """One sync at a time (the service and the menu are separate processes). A lock older than
+    10 minutes is a crashed sync and is ignored."""
+    try:
+        if time.time() - os.path.getmtime(path) > 600:
+            os.remove(path)
+    except OSError:
+        pass
+    try:
+        os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        return True
+    except OSError:
+        return False
+
+
 def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
     """Run a sync (lite: favourites and watched state only). Returns sync.Result or None."""
     a = addon()
@@ -65,15 +80,33 @@ def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
                                            '(Program add-ons > Synkodi > Configure).')
             a.openSettings()
         return None
+    folder = translate(a.getAddonInfo('profile'))
+    os.makedirs(folder, exist_ok=True)
+    lock = os.path.join(folder, 'sync.lock')
+    if not _lock(lock):
+        if not quiet:
+            notify('Another sync is running, try again in a minute')
+        return None
     try:
-        gh = GitHub(a.getSetting('gh_repo'), token(), a.getSetting('gh_branch') or 'main', cafile=cafile())
+        return _sync(a, folder, mode, quiet, lite)
+    finally:
+        try:
+            os.remove(lock)
+        except OSError:
+            pass
+
+
+def _sync(a, folder, mode, quiet, lite):
+    try:
+        gh = GitHub(a.getSetting('gh_repo'), token(), a.getSetting('gh_branch') or 'main',
+                    cafile=cafile(), tmp=folder)
     except GitHubError as e:
         log('settings error: %s' % e)
         if not quiet:
             notify('Check the settings: %s' % e, 8000)
         return None
     profile = translate('special://profile/')
-    state = os.path.join(translate(a.getAddonInfo('profile')), 'state.json')
+    state = os.path.join(folder, 'state.json')
     virtuals = [Favourites(), S4MeViewed()]
     eng = sync.Engine(gh, profile, state, virtuals, mode=mode, device=device_name(), log=log)
     try:

@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import time
 
 from .github import EmptyRepo, GitHubError
@@ -52,6 +53,9 @@ NEVER = [
     'passwords.xml', 'profiles.xml', 'advancedsettings.xml', 'keymaps/**', 'sources.xml.bak',
     '**/*.pem', '**/*.key', '**/*.p12',
 ]
+# the local ceiling: whatever the (remote) manifest includes, only these are ever written
+ALLOWED = ['sources.xml', 'addon_data/plugin.video.s4me/**', 'addon_data/plugin.video.wltvhelper/**']
+KEEP_BACKUPS_DAYS = 30
 MAX_DELETES = 50    # more deletions than this in one sync are refused (see Refused)
 
 MODE_BOTH = 0
@@ -110,10 +114,12 @@ class Selector(object):
         files = [p for p in inc if p not in virtual_names]
         self.include = [(p, glob_re(p)) for p in files]
         self.exclude = [glob_re(p) for p in list(manifest.get('exclude', [])) + NEVER]
+        self.allowed = [glob_re(p) for p in ALLOWED]
         self.max_bytes = int(manifest.get('max_file_kb', 1024)) * 1024
 
     def match(self, rel):
         return (safe_rel(rel)
+                and any(r.match(rel) for r in self.allowed)
                 and any(r.match(rel) for _p, r in self.include)
                 and not any(r.match(rel) for r in self.exclude))
 
@@ -241,7 +247,7 @@ class Engine(object):
         return s
 
     def _save_state(self, s):
-        _atomic_write(self.state_path, json.dumps(s, indent=1, sort_keys=True).encode('utf-8'))
+        _atomic_write(self.state_path, json.dumps(s, separators=(',', ':')).encode('utf-8'))
 
     # -- local --
     def _scan(self, sel):
@@ -268,7 +274,7 @@ class Engine(object):
             self.log('skipping %s: too large' % rel)
             return
         with open(full, 'rb') as f:
-            out[PREFIX + rel] = f.read()
+            out[PREFIX + rel] = git_sha(f.read())      # only the hash is kept in memory
 
     def _local_path(self, path):
         return os.path.join(self.root, *path[len(PREFIX):].split('/'))
@@ -276,6 +282,20 @@ class Engine(object):
     def _backup(self, path, data):
         dest = os.path.join(self.backup_dir, time.strftime('%Y%m%d-%H%M%S'), *path.split('/'))
         _atomic_write(dest, data)
+        old = time.strftime('%Y%m%d-%H%M%S', time.localtime(time.time() - KEEP_BACKUPS_DAYS * 86400))
+        for d in os.listdir(self.backup_dir):
+            if d < old:
+                shutil.rmtree(os.path.join(self.backup_dir, d), ignore_errors=True)
+
+    def _read(self, path, virtual):
+        """content of a local file (None if it is gone), read only when it is needed."""
+        if path in virtual:
+            return virtual[path]
+        try:
+            with open(self._local_path(path), 'rb') as f:
+                return f.read()
+        except (IOError, OSError):
+            return None
 
     # -- synchronisation --
     def run(self, lite=False):
@@ -290,6 +310,17 @@ class Engine(object):
                     raise
                 self.log('concurrent push, retrying')
 
+    def _virtuals_unchanged(self, state):
+        """True if every virtual file still equals what the last sync stored."""
+        for v in self.virtuals.values():
+            try:
+                sha = git_sha(dump_json(v.read()))
+            except Exception:
+                continue
+            if sha != state['files'].get(v.path):
+                return False
+        return True
+
     def _run_once(self, lite=False):
         res = Result()
         try:
@@ -298,6 +329,10 @@ class Engine(object):
             self.gh.init_empty(MANIFEST, dump_json(DEFAULT_MANIFEST),
                                'synkodi: initial manifest (%s)' % self.device)
             head = self.gh.head()
+        state = self._load_state()
+        # light sync, nothing new on GitHub and nothing changed here: skip the whole tree download
+        if lite and head == state.get('head') and self._virtuals_unchanged(state):
+            return res
         remote, tree_sha = self.gh.tree(head)
 
         manifest = DEFAULT_MANIFEST
@@ -308,11 +343,10 @@ class Engine(object):
                 self.log('invalid synkodi.json: using the default manifest')
         sel = Selector(manifest, self.virtuals)
 
-        state = self._load_state()
-        local = {} if lite else self._scan(sel)
+        local = {} if lite else self._scan(sel)       # path -> git sha (files are read only when needed)
 
-        # active virtual files: path -> (Virtual, local content)
-        active = {}
+        # active virtual files: path -> (Virtual, local object); virtual: path -> local content
+        active, virtual = {}, {}
         for name in sel.virtual:
             v = self.virtuals[name]
             try:
@@ -321,37 +355,35 @@ class Engine(object):
                 self.log('skipping %s: %s' % (name, e))
                 continue
             active[v.path] = (v, obj)
-            local[v.path] = dump_json(obj)
+            virtual[v.path] = dump_json(obj)
+            local[v.path] = git_sha(virtual[v.path])
 
         remote_sel = dict((p, s) for p, s in remote.items()
                           if p in active or (not lite and p.startswith(PREFIX) and sel.match(p[len(PREFIX):])))
+        del remote
 
         # many files to download (first sync): one zip instead of one GET per file
-        need = {}
-        for path, r_sha in remote_sel.items():
-            if r_sha != state['files'].get(path) and (path not in local or git_sha(local[path]) != r_sha):
-                need[path] = r_sha
+        need = dict((p, r) for p, r in remote_sel.items()
+                    if r != state['files'].get(p) and local.get(p) != r)
         if hasattr(self.gh, 'prefetch'):
             self.gh.prefetch(need)
+        del need
 
         self._check_deletions(local, remote_sel, state, manifest)
 
         push = {}
         for path in sorted(set(local) | set(remote_sel)):
-            data = local.get(path)
-            l_sha = git_sha(data) if data is not None else None
-            r_sha = remote_sel.get(path)
-            b_sha = state['files'].get(path)
+            l_sha, r_sha, b_sha = local.get(path), remote_sel.get(path), state['files'].get(path)
 
             if l_sha == r_sha:
-                self._mark(state, path, l_sha, data)
+                self._mark(state, path, l_sha, virtual.get(path))
             elif l_sha == b_sha:
-                self._take_remote(path, r_sha, data, state, active, res)
+                self._take_remote(path, r_sha, l_sha is not None, state, active, res)
             elif r_sha == b_sha:
                 if self.mode == MODE_PULL:
                     res.skipped.append(path)
-                elif data is not None or r_sha is not None:
-                    push[path] = data
+                else:
+                    push[path] = self._read(path, virtual)      # None = deleted here
             else:
                 res.conflicts.append(path)
                 if path in active:
@@ -368,35 +400,37 @@ class Engine(object):
                     else:
                         self._mark(state, path, r_sha, blob)
                 else:
-                    if data is not None:
-                        self._backup(path, data)
-                    self._take_remote(path, r_sha, data, state, active, res)
-            self._save_state(state)
+                    if l_sha is not None:
+                        self._backup(path, self._read(path, virtual))
+                    self._take_remote(path, r_sha, l_sha is not None, state, active, res)
+        del local, remote_sel, virtual
 
+        state['head'] = head
         if push:
             names = ', '.join(sorted(set(p.rsplit('/', 1)[-1] for p in push))[:5])
-            self.gh.commit(head, tree_sha, push, 'synkodi: %s updates %s%s' % (
+            state['head'] = self.gh.commit(head, tree_sha, push, 'synkodi: %s updates %s%s' % (
                 self.device, names, ' (+%d)' % (len(push) - 5) if len(push) > 5 else ''))
             for path, data in push.items():
                 self._mark(state, path, git_sha(data) if data is not None else None, data)
                 res.pushed.append(path)
-            self._save_state(state)
+        self._save_state(state)     # once per sync: the state file is big
         return res
 
     def _check_deletions(self, local, remote_sel, state, manifest):
         """Stop before a sync wipes many files here or on GitHub (e.g. a folder deleted by mistake)."""
-        limit = int(manifest.get('max_deletes', MAX_DELETES))
+        limit = manifest.get('max_deletes', MAX_DELETES)
+        if not isinstance(limit, int) or isinstance(limit, bool):
+            limit = MAX_DELETES
         here = there = 0
         for path in set(local) | set(remote_sel):
             if not path.startswith(PREFIX):
                 continue
-            data, r_sha, b_sha = local.get(path), remote_sel.get(path), state['files'].get(path)
-            l_sha = git_sha(data) if data is not None else None
+            l_sha, r_sha, b_sha = local.get(path), remote_sel.get(path), state['files'].get(path)
             if l_sha == r_sha:
                 continue
-            if data is not None and r_sha is None and l_sha == b_sha:
+            if l_sha is not None and r_sha is None and l_sha == b_sha:
                 here += 1           # deleted on GitHub: it would be deleted here
-            elif data is None and r_sha is not None and r_sha == b_sha and self.mode == MODE_BOTH:
+            elif l_sha is None and r_sha is not None and r_sha == b_sha and self.mode == MODE_BOTH:
                 there += 1          # deleted here: it would be deleted on GitHub
         if here > limit or there > limit:
             raise Refused('refusing to delete %d local and %d remote files (limit %d); '
@@ -411,14 +445,18 @@ class Engine(object):
         if not path.startswith(PREFIX) and data is not None:
             state['vbase'][path] = load_json(data, None)
 
-    def _take_remote(self, path, r_sha, local_data, state, active, res):
+    def _take_remote(self, path, r_sha, exists_here, state, active, res):
         if path in active:
-            v = active[path][0]
+            v, old = active[path]
             blob = self.gh.blob(r_sha) if r_sha else None
-            v.apply(load_json(blob, v.empty()) if blob else v.empty())
+            new = load_json(blob, v.empty()) if blob else v.empty()
+            if len(old) >= 10 and len(new) * 5 < len(old):
+                raise Refused('GitHub has %d entries in %s, this device %d: not applying it'
+                              % (len(new), path, len(old)))
+            v.apply(new)
             self._mark(state, path, r_sha, blob)
         elif r_sha is None:
-            if local_data is not None:
+            if exists_here:
                 os.remove(self._local_path(path))
                 res.deleted_local.append(path)
             self._mark(state, path, None)
