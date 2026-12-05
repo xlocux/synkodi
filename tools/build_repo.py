@@ -5,13 +5,16 @@
 - ri-impacchetta vendor/S4Me-installer.zip come plugin.video.s4me
 - scrive docs/addons.xml, docs/addons.xml.md5 e gli index.html che Kodi
   legge quando aggiungi https://xlocux.github.io/synkodi/ come sorgente.
-Uso: python3 tools/build_repo.py
+Uso: python3 tools/build_repo.py [--offline]
+  (senza --offline scarica prima l'ultimo installer ufficiale di Stream4Me)
 """
 import hashlib
 import io
 import os
 import re
 import shutil
+import sys
+import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -19,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'docs')
 VENDOR_S4ME = os.path.join(ROOT, 'vendor', 'S4Me-installer.zip')
+UPSTREAM_S4ME = 'https://stream4me.github.io/repo/S4Me-installer.zip'
 FIXED_DATE = (2025, 1, 1, 0, 0, 0)  # zip riproducibili
 
 
@@ -83,7 +87,28 @@ def index_html(title, links):
             '<body><h1>%s</h1><ul>\n%s\n</ul></body></html>\n' % (title, title, items)).encode()
 
 
+def refresh_vendor():
+    """Scarica l'ultimo installer ufficiale di Stream4Me; se non riesce usa la copia in vendor/."""
+    try:
+        req = urllib.request.Request(UPSTREAM_S4ME, headers={'User-Agent': 'synkodi-build'})
+        data = urllib.request.urlopen(req, timeout=60).read()
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            names = z.namelist()
+            assert z.testzip() is None
+            assert 'S4Me-installer/addon.xml' in names and 'S4Me-installer/default.py' in names
+        old = open(VENDOR_S4ME, 'rb').read() if os.path.isfile(VENDOR_S4ME) else b''
+        if data != old:
+            write(VENDOR_S4ME, data)
+            print('  installer Stream4Me aggiornato da %s' % UPSTREAM_S4ME)
+        else:
+            print('  installer Stream4Me gia aggiornato')
+    except Exception as e:  # offline o sito giu': si usa la copia locale
+        print('  ATTENZIONE: installer non aggiornabile (%s), uso vendor/' % e)
+
+
 def main():
+    if '--offline' not in sys.argv:
+        refresh_vendor()
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     packages = [from_folder(os.path.join(SRC, d)) for d in sorted(os.listdir(SRC))]
