@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Motore di sincronizzazione Synkodi (indipendente da Kodi, testabile sul PC).
+"""Synkodi sync engine (independent from Kodi, testable on a PC).
 
-Repo di config (privato) su GitHub:
-    synkodi.json          manifest: cosa sincronizzare (include/exclude)
-    favourites.json       preferiti di Kodi                 (file virtuale)
-    s4me/viewed.json      visti / punti di ripresa S4Me     (file virtuale)
-    profile/<percorso>    file sotto special://profile/, es.
+Config repo (private) on GitHub:
+    synkodi.json          manifest: what to sync (include/exclude)
+    favourites.json       Kodi favourites                   (virtual file)
+    s4me/viewed.json      Stream4Me watched / resume points (virtual file)
+    profile/<path>        files under special://profile/, e.g.
                           profile/addon_data/plugin.video.s4me/videolibrary/Serie TV/...
 
-Per ogni file confronta tre versioni: base (ultima sincronizzata da questa
-Firestick), locale e remota:
-    solo remoto cambiato  -> scarica
-    solo locale cambiato  -> carica (un solo commit per tutta la sincronizzazione)
-    entrambi cambiati     -> file virtuali: merge a 3 vie
-                             altri file: vince il remoto, la copia locale va in
+For every file it compares three versions: base (last one synced by this
+device), local and remote:
+    only remote changed   -> download
+    only local changed    -> upload (a single commit for the whole sync)
+    both changed          -> virtual files: three-way merge
+                             other files: remote wins, the local copy is saved in
                              addon_data/script.synkodi/conflicts/
 """
 import hashlib
@@ -29,10 +29,10 @@ PREFIX = 'profile/'
 
 DEFAULT_MANIFEST = {
     'include': [
-        # file virtuali (vedi VIRTUAL in kodiglue.py)
+        # virtual files (see kodiglue.py)
         'favourites',
         's4me_viewed',
-        # file reali sotto special://profile/
+        # real files under special://profile/
         'sources.xml',
         'addon_data/plugin.video.s4me/**',
         'addon_data/plugin.video.wltvhelper/**',
@@ -45,7 +45,7 @@ DEFAULT_MANIFEST = {
     ],
     'max_file_kb': 1024,
 }
-# mai sincronizzati: contengono il token
+# never synced: they contain the token
 NEVER = ['addon_data/script.synkodi/**']
 
 MODE_BOTH = 0
@@ -57,7 +57,7 @@ def git_sha(data):
 
 
 def glob_re(pattern):
-    """glob con ** (anche zero cartelle), * e ? che non attraversano '/'."""
+    """glob with ** (also zero folders); * and ? do not cross '/'."""
     out, i = [], 0
     while i < len(pattern):
         if pattern.startswith('**/', i):
@@ -100,7 +100,7 @@ class Selector(object):
                 and not any(r.match(rel) for r in self.exclude))
 
     def roots(self):
-        """cartelle da scandire: la parte fissa di ogni pattern."""
+        """folders to scan: the fixed part of every pattern."""
         for pat, _r in self.include:
             fixed = []
             for part in pat.split('/'):
@@ -110,12 +110,12 @@ class Selector(object):
             yield '/'.join(fixed)
 
 
-# -- file virtuali -----------------------------------------------------------
+# -- virtual files -----------------------------------------------------------
 
 class Virtual(object):
-    """Dato che non e' un file: read() -> oggetto json, apply(oggetto), merge a 3 vie."""
-    name = None       # nome usato nel manifest
-    path = None       # percorso nel repo
+    """Data that is not a file: read() -> json object, apply(object), three-way merge."""
+    name = None       # name used in the manifest
+    path = None       # path in the repo
 
     def read(self):
         raise NotImplementedError
@@ -136,7 +136,7 @@ def fav_key(f):
 
 
 def merge_list(base, local, remote, key):
-    """liste: tiene le aggiunte di entrambi, applica le rimozioni di entrambi."""
+    """lists: keep the additions of both sides, apply the removals of both sides."""
     bk = set(key(f) for f in base)
     lk = set(key(f) for f in local)
     rk = set(key(f) for f in remote)
@@ -155,7 +155,7 @@ _MISSING = object()
 
 
 def merge_dict(base, local, remote):
-    """dict (anche annidati): per ogni chiave vince chi l'ha cambiata; se tutti e due, il locale."""
+    """dicts (also nested): for each key the side that changed it wins; if both did, local wins."""
     out = {}
     for k in set(base) | set(local) | set(remote):
         b, l, r = base.get(k, _MISSING), local.get(k, _MISSING), remote.get(k, _MISSING)
@@ -169,7 +169,7 @@ def merge_dict(base, local, remote):
             v = l
         elif (isinstance(l, (int, float)) and isinstance(r, (int, float))
               and not isinstance(l, bool)):
-            v = max(l, r)   # punti di ripresa: vale la visione piu' avanzata
+            v = max(l, r)   # resume points: the furthest position wins
         else:
             v = l
         if v is not _MISSING:
@@ -177,7 +177,7 @@ def merge_dict(base, local, remote):
     return out
 
 
-# -- motore ----------------------------------------------------------------
+# -- engine ----------------------------------------------------------------
 
 class Result(object):
     def __init__(self):
@@ -188,16 +188,16 @@ class Result(object):
         self.skipped = []
 
     def __str__(self):
-        return 'ricevuti %d, inviati %d, conflitti %d' % (
+        return 'received %d, sent %d, conflicts %d' % (
             len(self.pulled), len(self.pushed), len(self.conflicts))
 
 
 class Engine(object):
     """
     gh          client GitHub (github.GitHub)
-    root        cartella locale corrispondente a special://profile/
-    state_path  file json con lo stato dell'ultima sincronizzazione
-    virtuals    lista di oggetti Virtual disponibili su questa Firestick
+    root        local folder matching special://profile/
+    state_path  json file holding the state of the last sync
+    virtuals    list of Virtual objects available on this device
     """
 
     def __init__(self, gh, root, state_path, virtuals=(), mode=MODE_BOTH,
@@ -211,21 +211,21 @@ class Engine(object):
         self.backup_dir = backup_dir or os.path.join(os.path.dirname(state_path), 'conflicts')
         self.log = log or (lambda msg: None)
 
-    # -- stato --
+    # -- state --
     def _load_state(self):
         try:
             with open(self.state_path, 'r') as f:
                 s = json.load(f)
         except (IOError, OSError, ValueError):
             s = {}
-        s.setdefault('files', {})   # percorso -> sha git dell'ultima versione sincronizzata
-        s.setdefault('vbase', {})   # percorso virtuale -> contenuto dell'ultima versione sincronizzata
+        s.setdefault('files', {})   # path -> git sha of the last synced version
+        s.setdefault('vbase', {})   # virtual path -> content of the last synced version
         return s
 
     def _save_state(self, s):
         _atomic_write(self.state_path, json.dumps(s, indent=1, sort_keys=True).encode('utf-8'))
 
-    # -- locale --
+    # -- local --
     def _scan(self, sel):
         out = {}
         for top in set(sel.roots()):
@@ -247,7 +247,7 @@ class Engine(object):
         if not sel.match(rel):
             return
         if os.path.getsize(full) > sel.max_bytes:
-            self.log('salto %s: troppo grande' % rel)
+            self.log('skipping %s: too large' % rel)
             return
         with open(full, 'rb') as f:
             out[PREFIX + rel] = f.read()
@@ -259,18 +259,18 @@ class Engine(object):
         dest = os.path.join(self.backup_dir, time.strftime('%Y%m%d-%H%M%S'), *path.split('/'))
         _atomic_write(dest, data)
 
-    # -- sincronizzazione --
+    # -- synchronisation --
     def run(self, lite=False):
-        """lite=True: solo i file virtuali (preferiti, visti/punti di ripresa); niente scansione
-        dei file, quindi e' veloce e si puo' lanciare spesso."""
+        """lite=True: only the virtual files (favourites, watched/resume points); no file scan,
+        so it is fast and can run often."""
         for attempt in range(3):
             try:
                 return self._run_once(lite)
             except GitHubError as e:
-                # 422 = un'altra Firestick ha fatto push nel frattempo: si riparte
+                # 422 = another device pushed in the meantime: start over
                 if e.status != 422 or attempt == 2:
                     raise
-                self.log('push concorrente, riprovo')
+                self.log('concurrent push, retrying')
 
     def _run_once(self, lite=False):
         res = Result()
@@ -278,7 +278,7 @@ class Engine(object):
             head = self.gh.head()
         except EmptyRepo:
             self.gh.init_empty(MANIFEST, dump_json(DEFAULT_MANIFEST),
-                               'synkodi: manifest iniziale (%s)' % self.device)
+                               'synkodi: initial manifest (%s)' % self.device)
             head = self.gh.head()
         remote, tree_sha = self.gh.tree(head)
 
@@ -287,20 +287,20 @@ class Engine(object):
             try:
                 manifest = json.loads(self.gh.blob(remote[MANIFEST]).decode('utf-8'))
             except ValueError:
-                self.log('synkodi.json non valido: uso il manifest predefinito')
+                self.log('invalid synkodi.json: using the default manifest')
         sel = Selector(manifest, self.virtuals)
 
         state = self._load_state()
         local = {} if lite else self._scan(sel)
 
-        # file virtuali attivi: percorso -> (Virtual, contenuto locale)
+        # active virtual files: path -> (Virtual, local content)
         active = {}
         for name in sel.virtual:
             v = self.virtuals[name]
             try:
                 obj = v.read()
-            except Exception as e:  # es. S4Me non ancora installato
-                self.log('salto %s: %s' % (name, e))
+            except Exception as e:  # e.g. Stream4Me not installed yet
+                self.log('skipping %s: %s' % (name, e))
                 continue
             active[v.path] = (v, obj)
             local[v.path] = dump_json(obj)
@@ -308,7 +308,7 @@ class Engine(object):
         remote_sel = dict((p, s) for p, s in remote.items()
                           if p in active or (not lite and p.startswith(PREFIX) and sel.match(p[len(PREFIX):])))
 
-        # tanti file da scaricare (prima sincronizzazione): un solo zip invece di un GET per file
+        # many files to download (first sync): one zip instead of one GET per file
         need = {}
         for path, r_sha in remote_sel.items():
             if r_sha != state['files'].get(path) and (path not in local or git_sha(local[path]) != r_sha):
@@ -355,7 +355,7 @@ class Engine(object):
 
         if push:
             names = ', '.join(sorted(set(p.rsplit('/', 1)[-1] for p in push))[:5])
-            self.gh.commit(head, tree_sha, push, 'synkodi: %s aggiorna %s%s' % (
+            self.gh.commit(head, tree_sha, push, 'synkodi: %s updates %s%s' % (
                 self.device, names, ' (+%d)' % (len(push) - 5) if len(push) > 5 else ''))
             for path, data in push.items():
                 self._mark(state, path, git_sha(data) if data is not None else None, data)

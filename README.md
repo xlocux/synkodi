@@ -19,11 +19,11 @@ Tested with Kodi 21.3 on Fire TV Stick (Python 3); structure is compatible with 
 1. **Settings -> System -> Add-ons -> Unknown sources: ON**.
 2. **Settings -> File manager -> Add source -> `<None>`**, enter `https://xlocux.github.io/synkodi/`, name it `synkodi`.
 3. **Add-ons -> Install from zip file -> synkodi -> `repository.synkodi-1.0.2.zip`**.
-4. **Add-ons -> Install from repository -> Synkodi Repository -> Program add-ons -> Synkodi Installer -> Install**.
+4. **Add-ons -> Install from repository -> Synkodi Repository -> Program add-ons -> Synkodi -> Install**.
    Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, EZ Maintenance+, AutoCompletion, dependencies): confirm with OK.
 5. About 15 seconds later the initial Stream4Me setup starts.
 
-Synkodi Installer is a *program* add-on: find it under **Add-ons -> Program add-ons**. From there you can sync, check add-on status and open the settings.
+Synkodi is a *program* add-on: find it under **Add-ons -> Program add-ons**. From there you can sync, check add-on status and open the settings.
 
 ## Syncing between Firesticks
 
@@ -45,7 +45,7 @@ The token lives in `addon_data/script.synkodi/` and is **never synced**.
 
 ### Setup
 1. On GitHub create the private repo `synkodi-config` and a **fine-grained token** with *Contents: Read and write* on that repo only.
-2. On every Firestick: **Synkodi Installer -> Configure**: repo `xlocux/synkodi-config`, token, device name.
+2. On every Firestick: **Synkodi -> Enter GitHub token from phone (QR code)**: scan the QR code with your phone and paste the token into the web form (no typing with the remote). You can also use **Configure** to type repo, token and device name by hand. Both are available from the add-on settings too, together with **Uninstall Synkodi...**.
 3. First Firestick: **Sync now** (creates the manifest and uploads). Other Firesticks: **Receive only** the first time, then it is automatic.
 
 Restart Kodi after receiving add-on settings. To change what is synced edit `synkodi.json` in the config repo

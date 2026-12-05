@@ -1,6 +1,6 @@
 name: refresh
-# Ogni giorno scarica l'ultimo installer ufficiale di Stream4Me e ricostruisce docs/.
-# Se non cambia nulla non fa commit (gli zip sono riproducibili).
+# Every day, download the latest official Stream4Me installer and rebuild docs/.
+# If nothing changes there is no commit (the zips are reproducible).
 on:
   schedule:
     - cron: '17 4 * * *'
@@ -13,12 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/build_repo.py
-      - name: commit se cambiato
+      - name: commit if changed
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name "synkodi-bot"
             git config user.email "synkodi-bot@users.noreply.github.com"
             git add -A
-            git commit -m "refresh: installer Stream4Me aggiornato"
+            git commit -m "refresh: Stream4Me installer updated"
             git push
           fi

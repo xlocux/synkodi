@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Genera il repository Kodi in docs/ (servito da GitHub Pages).
+"""Builds the Kodi repository in docs/ (served by GitHub Pages).
 
-- zippa ogni addon in src/<id>/ -> docs/<id>/<id>-<versione>.zip (+ .md5)
-- ri-impacchetta vendor/S4Me-installer.zip come plugin.video.s4me
-- scrive docs/addons.xml, docs/addons.xml.md5 e gli index.html che Kodi
-  legge quando aggiungi https://xlocux.github.io/synkodi/ come sorgente.
-Uso: python3 tools/build_repo.py [--offline]
-  (senza --offline scarica prima l'ultimo installer ufficiale di Stream4Me)
+- zips every add-on in src/<id>/ -> docs/<id>/<id>-<version>.zip (+ .md5)
+- repackages vendor/S4Me-installer.zip as plugin.video.s4me
+- writes docs/addons.xml, docs/addons.xml.md5 and the index.html files that Kodi
+  reads when you add https://xlocux.github.io/synkodi/ as a source.
+Usage: python3 tools/build_repo.py [--offline]
+  (without --offline it first downloads the latest official Stream4Me installer)
 """
 import hashlib
 import io
@@ -23,7 +23,7 @@ SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'docs')
 VENDOR_S4ME = os.path.join(ROOT, 'vendor', 'S4Me-installer.zip')
 UPSTREAM_S4ME = 'https://stream4me.github.io/repo/S4Me-installer.zip'
-FIXED_DATE = (2025, 1, 1, 0, 0, 0)  # zip riproducibili
+FIXED_DATE = (2025, 1, 1, 0, 0, 0)  # reproducible zips
 
 
 def md5(data):
@@ -42,14 +42,14 @@ def addon_info(xml_bytes):
 
 
 def zip_files(addon_id, files):
-    """files: lista di (percorso relativo, bytes)."""
+    """files: list of (relative path, bytes)."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
         for rel, data in sorted(files):
             info = zipfile.ZipInfo('%s/%s' % (addon_id, rel), FIXED_DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            info.create_system = 3  # uguale su Windows e Linux: zip identici byte per byte
+            info.create_system = 3  # same on Windows and Linux: byte-identical zips
             z.writestr(info, data)
     return buf.getvalue()
 
@@ -72,7 +72,7 @@ def from_vendor_zip(path):
         for info in z.infolist():
             if info.is_dir():
                 continue
-            rel = info.filename.split('/', 1)[1]  # toglie la cartella "S4Me-installer/"
+            rel = info.filename.split('/', 1)[1]  # strip the "S4Me-installer/" folder
             files.append((rel, z.read(info)))
     return files
 
@@ -89,7 +89,7 @@ def index_html(title, links):
 
 
 def refresh_vendor():
-    """Scarica l'ultimo installer ufficiale di Stream4Me; se non riesce usa la copia in vendor/."""
+    """Download the latest official Stream4Me installer; fall back to the copy in vendor/."""
     try:
         req = urllib.request.Request(UPSTREAM_S4ME, headers={'User-Agent': 'synkodi-build'})
         data = urllib.request.urlopen(req, timeout=60).read()
@@ -100,11 +100,11 @@ def refresh_vendor():
         old = open(VENDOR_S4ME, 'rb').read() if os.path.isfile(VENDOR_S4ME) else b''
         if data != old:
             write(VENDOR_S4ME, data)
-            print('  installer Stream4Me aggiornato da %s' % UPSTREAM_S4ME)
+            print('  Stream4Me installer updated from %s' % UPSTREAM_S4ME)
         else:
-            print('  installer Stream4Me gia aggiornato')
-    except Exception as e:  # offline o sito giu': si usa la copia locale
-        print('  ATTENZIONE: installer non aggiornabile (%s), uso vendor/' % e)
+            print('  Stream4Me installer already up to date')
+    except Exception as e:  # offline or site down: use the local copy
+        print('  WARNING: cannot update the installer (%s), using vendor/' % e)
 
 
 def main():
@@ -128,19 +128,19 @@ def main():
         addon_xmls.append(strip_decl(xml))
         root_links.append(addon_id + '/')
         if addon_id.startswith('repository.'):
-            # copia in radice: e' lo zip da scegliere in "Installa da file zip"
+            # copy at the root: it is the zip to pick in "Install from zip file"
             write(os.path.join(OUT, name), data)
             root_links.insert(0, name)
         print('  %s %s' % (addon_id, version))
 
     addons = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<addons>\n'
               + '\n'.join(addon_xmls) + '\n</addons>\n').encode()
-    ET.fromstring(addons)  # verifica che sia XML valido
+    ET.fromstring(addons)  # check that it is valid XML
     write(os.path.join(OUT, 'addons.xml'), addons)
     write(os.path.join(OUT, 'addons.xml.md5'), md5(addons).encode())
     write(os.path.join(OUT, 'index.html'), index_html('Synkodi', root_links))
     write(os.path.join(OUT, '.nojekyll'), b'')
-    print('Repository generato in docs/')
+    print('Repository generated in docs/')
 
 
 if __name__ == '__main__':

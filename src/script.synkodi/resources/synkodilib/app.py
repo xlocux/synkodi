@@ -43,12 +43,12 @@ def device_name():
 
 
 def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
-    """Esegue una sincronizzazione (lite: solo preferiti e visti). Ritorna sync.Result o None."""
+    """Run a sync (lite: favourites and watched state only). Returns sync.Result or None."""
     a = addon()
     if not configured():
         if not quiet:
-            xbmcgui.Dialog().ok('Synkodi', 'Imposta repository GitHub e token nelle impostazioni '
-                                           'di Synkodi (Add-on programmi > Synkodi Installer > Configura).')
+            xbmcgui.Dialog().ok('Synkodi', 'Set the GitHub repository and token in the Synkodi settings '
+                                           '(Program add-ons > Synkodi > Configure).')
             a.openSettings()
         return None
     gh = GitHub(a.getSetting('gh_repo'), a.getSetting('gh_token'),
@@ -60,16 +60,16 @@ def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
     try:
         res = eng.run(lite=lite)
     except GitHubError as e:
-        log('errore GitHub: %s' % e)
+        log('GitHub error: %s' % e)
         if not quiet:
-            notify('Errore GitHub: %s' % e, 8000)
+            notify('GitHub error: %s' % e, 8000)
         return None
-    except Exception as e:  # rete assente ecc.
-        log('errore sync: %s' % e)
+    except Exception as e:  # network down, etc.
+        log('sync error: %s' % e)
         if not quiet:
-            notify('Sync fallita: %s' % e, 8000)
+            notify('Sync failed: %s' % e, 8000)
         return None
-    log('sync%s: %s' % (' leggera' if lite else '', res))
+    log('%ssync: %s' % ('light ' if lite else '', res))
     files = [p for p in res.pulled if p.startswith(sync.PREFIX)]
     if any('/videolibrary/' in p or '/library/' in p for p in files) and a.getSettingBool('update_library'):
         xbmc.executebuiltin('UpdateLibrary(video)')
@@ -78,6 +78,6 @@ def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
     if not quiet or res.pulled or res.pushed:
         msg = str(res)
         if files:
-            msg += ' - riavvia Kodi per applicare le impostazioni'
+            msg += ' - restart Kodi to apply the settings'
         notify(msg)
     return res

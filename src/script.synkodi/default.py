@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Synkodi: sincronizzazione config/preferiti/serie via GitHub e stato addon."""
+"""Synkodi: config/favourites/series sync through GitHub, and add-on status."""
 import os
 import sys
 
@@ -8,18 +8,44 @@ import xbmcgui
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources'))
 
-from synkodilib import app, sync  # noqa: E402
-from synkodilib.setup import ADDONS, first_run_setup  # noqa: E402
+from synkodilib.setup import ADDONS  # noqa: E402  (light module)
+
+
+# Heavy modules are imported only when an action is chosen, so the menu opens instantly.
+def sync_now():
+    from synkodilib import app, sync
+    app.run_sync(sync.MODE_BOTH)
+
+
+def receive_only():
+    from synkodilib import app, sync
+    app.run_sync(sync.MODE_PULL)
+
+
+def configure():
+    from synkodilib import app
+    app.addon().openSettings()
+
+
+def do_pair():
+    from synkodilib import pair
+    pair.run()
+
+
+def do_uninstall():
+    from synkodilib import uninstall
+    uninstall.run()
 
 
 def status():
     labels = []
     for addon_id, name in ADDONS:
         ok = xbmc.getCondVisibility('System.HasAddon(%s)' % addon_id)
-        labels.append('%s  [%s]' % (name, 'OK' if ok else 'MANCANTE'))
-    labels.append('Rilancia configurazione iniziale di tutti')
-    sel = xbmcgui.Dialog().select('Stato addon', labels)
+        labels.append('%s  [%s]' % (name, 'OK' if ok else 'MISSING'))
+    labels.append('Re-run the initial setup for all')
+    sel = xbmcgui.Dialog().select('Add-on status', labels)
     if sel == len(ADDONS):
+        from synkodilib.setup import first_run_setup
         first_run_setup(force=True)
     elif 0 <= sel < len(ADDONS):
         addon_id = ADDONS[sel][0]
@@ -30,12 +56,25 @@ def status():
 
 
 MENU = [
-    ('Sincronizza ora (invia e ricevi)', lambda: app.run_sync(sync.MODE_BOTH)),
-    ('Solo ricevi dal repo (nuova Firestick)', lambda: app.run_sync(sync.MODE_PULL)),
-    ('Stato addon / reinstalla', status),
-    ('Configura (GitHub)', lambda: app.addon().openSettings()),
+    ('Sync now (send and receive)', sync_now),
+    ('Receive only (new device)', receive_only),
+    ('Add-on status / reinstall', status),
+    ('Enter GitHub token from phone (QR code)', do_pair),
+    ('Configure (GitHub)', configure),
+    ('Uninstall Synkodi...', do_uninstall),
 ]
 
-sel = xbmcgui.Dialog().select('Synkodi', [m[0] for m in MENU])
+ACTIONS = {'pair': do_pair, 'uninstall': do_uninstall}
+sel = -1
+if len(sys.argv) > 1 and sys.argv[1] in ACTIONS:
+    MENU = [('', ACTIONS[sys.argv[1]])]
+    sel = 0
+else:
+    sel = xbmcgui.Dialog().select('Synkodi', [m[0] for m in MENU])
 if sel >= 0:
-    MENU[sel][1]()
+    try:
+        MENU[sel][1]()
+    except Exception:
+        import traceback
+        xbmc.log('[Synkodi] menu action failed: ' + traceback.format_exc(), xbmc.LOGERROR)
+        xbmcgui.Dialog().notification('Synkodi', 'Action failed, see kodi.log', xbmcgui.NOTIFICATION_ERROR, 6000)

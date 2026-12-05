@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Client minimale per la GitHub REST API (solo libreria standard).
+"""Minimal client for the GitHub REST API (standard library only).
 
-Usa la Git Data API cosi' ogni sincronizzazione e' UN solo commit atomico,
-anche se cambiano molti file.
+Uses the Git Data API so every sync is ONE atomic commit,
+even when many files change.
 """
 import base64
 import hashlib
@@ -68,12 +68,12 @@ class GitHub(object):
 
     # -- lettura ----------------------------------------------------------
     def head(self):
-        """sha del commit in cima al ramo (EmptyRepo se il repo e' vuoto)."""
+        """sha of the commit at the tip of the branch (EmptyRepo if the repo is empty)."""
         try:
             ref = self._req('GET', '/git/ref/heads/%s' % self.branch)
         except GitHubError as e:
             if e.status == 404:
-                # ref assente: repo vuoto oppure ramo inesistente
+                # missing ref: empty repo or non-existent branch
                 info = self._req('GET', '')
                 if info.get('size', 0) == 0:
                     raise EmptyRepo(409, 'Git Repository is empty.')
@@ -81,11 +81,11 @@ class GitHub(object):
         return ref['object']['sha']
 
     def tree(self, commit_sha):
-        """{percorso: blob_sha} di tutti i file del commit."""
+        """{path: blob_sha} of every file in the commit."""
         commit = self._req('GET', '/git/commits/%s' % commit_sha)
         t = self._req('GET', '/git/trees/%s?recursive=1' % commit['tree']['sha'])
         if t.get('truncated'):
-            raise GitHubError(0, 'albero troppo grande: riduci i file sincronizzati')
+            raise GitHubError(0, 'tree too large: reduce the synced files')
         return dict((e['path'], e['sha']) for e in t['tree'] if e['type'] == 'blob'), commit['tree']['sha']
 
     def blob(self, sha):
@@ -102,8 +102,8 @@ class GitHub(object):
             return r.read()
 
     def prefetch(self, wanted, threshold=25):
-        """wanted: {percorso: sha}. Se sono tanti scarica TUTTO il repo in un solo zip
-        (1 richiesta invece di una per file) e riempie la cache dei blob richiesti."""
+        """wanted: {path: sha}. When there are many, download the WHOLE repo as one zip
+        (1 request instead of one per file) and fill the cache with the wanted blobs."""
         if len(wanted) <= threshold:
             return
         data = self._download('%s/repos/%s/zipball/%s' % (API, self.repo, self.head()))
@@ -122,7 +122,7 @@ class GitHub(object):
 
     # -- scrittura --------------------------------------------------------
     def init_empty(self, path, data, message):
-        """Primo commit su un repo vuoto (la Git Data API non funziona finche' e' vuoto)."""
+        """First commit on an empty repo (the Git Data API does not work while it is empty)."""
         self._req('PUT', '/contents/%s' % path, {
             'message': message,
             'content': base64.b64encode(data).decode('ascii'),
@@ -130,12 +130,12 @@ class GitHub(object):
         })
 
     def commit(self, parent_sha, base_tree, changes, message):
-        """changes: {percorso: bytes | None (cancella)}. Ritorna il nuovo sha.
+        """changes: {path: bytes | None (delete)}. Returns the new sha.
 
-        Solleva GitHubError(422) se nel frattempo un'altra Firestick ha fatto push.
+        Raises GitHubError(422) if another device pushed in the meantime.
         """
-        # Un albero costruito a blocchi, con il testo inline (niente un POST per ogni blob:
-        # GitHub limita le scritture a ~80 al minuto). Solo i file non UTF-8 usano un blob.
+        # One tree built in chunks with inline text (no POST per blob:
+        # GitHub limits writes to ~80 per minute). Only non-UTF-8 files use a blob.
         base, entries, size = base_tree, [], 0
         tree_sha = base_tree
 

@@ -27,7 +27,7 @@
 	<extension point="xbmc.addon.metadata">
 		<summary lang="it_IT">Installa in un colpo solo Stream4Me e World Live TV Helper</summary>
 		<summary lang="en_GB">One-shot installer for Stream4Me and World Live TV Helper</summary>
-		<description lang="it_IT">Repository personale: contiene il pacchetto "Synkodi Installer" che installa automaticamente Stream4Me e World Live TV Helper con tutte le dipendenze, e li tiene aggiornati.</description>
+		<description lang="it_IT">Repository personale: contiene il pacchetto "Synkodi" che installa automaticamente Stream4Me e World Live TV Helper con tutte le dipendenze, e li tiene aggiornati.</description>
 		<platform>all</platform>
 		<website>https://xlocux.github.io/synkodi/</website>
 		<source>https://github.com/xlocux/synkodi</source>
@@ -36,7 +36,7 @@
 		</assets>
 	</extension>
 </addon>
-<addon id="script.synkodi" name="Synkodi Installer" version="1.2.2" provider-name="xlocux">
+<addon id="script.synkodi" name="Synkodi" version="1.3.1" provider-name="xlocux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<!-- Installando questo addon Kodi installa automaticamente anche questi -->

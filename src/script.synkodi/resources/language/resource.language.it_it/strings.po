@@ -1,4 +1,4 @@
-# Synkodi Installer strings
+# Synkodi strings
 msgid ""
 msgstr ""
 "Project-Id-Version: script.synkodi
@@ -55,3 +55,15 @@ msgstr "Generale"
 msgctxt "#32021"
 msgid "Initial setup done"
 msgstr "Configurazione iniziale eseguita"
+
+msgctxt "#32022"
+msgid "Tools"
+msgstr "Strumenti"
+
+msgctxt "#32023"
+msgid "x"
+msgstr "Inserisci il token GitHub dal telefono (QR code)"
+
+msgctxt "#32024"
+msgid "x"
+msgstr "Disinstalla Synkodi..."

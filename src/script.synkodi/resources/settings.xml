@@ -51,6 +51,18 @@
 				</setting>
 			</group>
 		</category>
+		<category id="tools" label="32022">
+			<group id="1">
+				<setting id="pair_action" type="action" label="32023">
+					<level>0</level>
+					<control type="button" format="action"><data>RunScript(script.synkodi,pair)</data></control>
+				</setting>
+				<setting id="uninstall_action" type="action" label="32024">
+					<level>0</level>
+					<control type="button" format="action"><data>RunScript(script.synkodi,uninstall)</data></control>
+				</setting>
+			</group>
+		</category>
 		<category id="general" label="32020">
 			<group id="1">
 				<setting id="setup_done" type="boolean" label="32021">

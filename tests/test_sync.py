@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Test del motore di sync con un GitHub finto in memoria e due Firestick finte.
-Uso: python tests/test_sync.py"""
+"""Sync engine tests with an in-memory fake GitHub and two simulated devices.
+Usage: python tests/test_sync.py"""
 import hashlib
 import json
 import os
@@ -132,7 +132,7 @@ def main():
         gh = FakeGH()
         a, b = Device(gh, 'A', tmp), Device(gh, 'B', tmp)
 
-        # A: preferiti, videoteca S4Me, visti, un file da ignorare
+        # A: favourites, Stream4Me library, watched state, files that must be ignored
         a.fav.items = [f('Rai1'), f('Canale5')]
         a.viewed.items = {'123': {'1x1': 100, '1x2': 50}, '999': 3000}
         S = 'addon_data/plugin.video.s4me/videolibrary/Serie TV/Show [tt1]/1x01.strm'
@@ -146,7 +146,7 @@ def main():
         assert not any('cache' in p or 'sqlite' in p or 'script.synkodi' in p for p in tree), tree.keys()
         print('A -> repo ok:', r)
 
-        # B nuova: scarica tutto
+        # B is new: downloads everything
         r = b.sync()
         assert b.read(S) == 'plugin://plugin.video.s4me/?x'
         assert sorted(x['title'] for x in b.fav.items) == ['Canale5', 'Rai1']
@@ -154,17 +154,17 @@ def main():
         assert not b.exists('addon_data/script.synkodi/settings.xml')
         print('B <- repo ok:', r)
 
-        # nessuna modifica: niente commit
+        # no changes: no commit
         head = gh.head_sha
         assert str(a.sync()) == str(sync.Result()) or not a.sync().pushed
         assert gh.head_sha == head
-        print('sync idempotente ok')
+        print('idempotent sync ok')
 
-        # modifiche concorrenti: preferiti diversi + visti diversi
+        # concurrent changes: different favourites + different watched state
         a.fav.items.append(f('LA7'))
         b.fav.items = [x for x in b.fav.items if x['title'] != 'Rai1'] + [f('Iris')]
-        b.viewed.items['123']['1x2'] = 900          # B ha visto di piu'
-        a.viewed.items['123']['1x3'] = 10           # A ha visto un altro episodio
+        b.viewed.items['123']['1x2'] = 900          # B watched more
+        a.viewed.items['123']['1x3'] = 10           # A watched another episode
         a.sync()
         b.sync()
         a.sync()
@@ -173,15 +173,15 @@ def main():
         assert sorted(x['title'] for x in b.fav.items) == want, b.fav.items
         assert a.viewed.items == b.viewed.items
         assert a.viewed.items['123'] == {'1x1': 100, '1x2': 900, '1x3': 10}, a.viewed.items
-        print('merge preferiti/visti ok')
+        print('favourites/watched merge ok')
 
-        # converge: altro giro non cambia nulla (niente ping-pong)
+        # converges: another round changes nothing (no ping-pong)
         head = gh.head_sha
         a.sync(); b.sync(); a.sync()
-        assert gh.head_sha == head, 'ping-pong tra dispositivi'
-        print('convergenza ok')
+        assert gh.head_sha == head, 'ping-pong between devices'
+        print('convergence ok')
 
-        # nuovo episodio su A -> B, e conflitto su file non virtuale
+        # new episode on A -> B, and a conflict on a non-virtual file
         a.write(S.replace('1x01', '1x02'), 'ep2')
         a.sync(); b.sync()
         assert b.read(S.replace('1x01', '1x02')) == 'ep2'
@@ -191,50 +191,50 @@ def main():
         r = b.sync()
         assert b.read('sources.xml') == '<a2/>' and r.conflicts == ['profile/sources.xml']
         assert os.path.isdir(os.path.join(tmp, 'B', 'conflicts'))
-        print('conflitto file: vince il remoto + backup ok')
+        print('file conflict: remote wins + backup ok')
 
-        # cancellazione propagata
+        # deletion propagated
         os.remove(os.path.join(a.root, *S.split('/')))
         a.sync(); b.sync()
         assert not b.exists(S)
-        print('cancellazione ok')
+        print('deletion ok')
 
-        # push concorrente (422) -> riprova
+        # concurrent push (422) -> retry
         a.write('sources.xml', '<a3/>')
         gh.fail_next = 1
         a.sync()
         assert gh.blobs[gh.commits[gh.head_sha]['profile/sources.xml']] == b'<a3/>'
-        print('retry su 422 ok')
+        print('retry on 422 ok')
 
-        # modalita' solo-ricezione: non carica
+        # receive-only mode: does not upload
         b.write('sources.xml', '<local-b/>')
         head = gh.head_sha
         b.sync(mode=sync.MODE_PULL)
         assert gh.head_sha == head
-        print('solo ricezione ok')
+        print('receive-only ok')
 
-        # sync leggera: il punto di ripresa passa da A a B senza toccare i file
+        # light sync: the resume point goes from A to B without touching the files
         a.sync(); b.sync()
         a.write(S.replace('1x01', '1x09'), 'nuovo-su-A')
-        a.viewed.items['999'] = 1234                    # A si ferma a 1234 s
+        a.viewed.items['999'] = 1234                    # A stops at 1234 s
         r = a.sync(lite=True)
         assert r.pushed == ['s4me/viewed.json'], r.pushed
         r = b.sync(lite=True)
         assert b.viewed.items['999'] == 1234 and r.pulled == ['s4me/viewed.json'], r.pulled
-        assert not b.exists(S.replace('1x01', '1x09')), 'la sync leggera non deve scaricare file'
-        b.viewed.items['999'] = 2500                    # B prosegue e si ferma piu' avanti
+        assert not b.exists(S.replace('1x01', '1x09')), 'the light sync must not download files'
+        b.viewed.items['999'] = 2500                    # B carries on and stops further ahead
         b.sync(lite=True); a.sync(lite=True)
         assert a.viewed.items['999'] == 2500
-        a.sync(); b.sync()   # la completa invia/recupera anche i file
+        a.sync(); b.sync()   # the full sync also sends/fetches files
         assert b.exists(S.replace('1x01', '1x09'))
-        print('sync leggera + ripresa tra dispositivi ok')
-        print('\nTUTTI I TEST OK')
+        print('light sync + resume across devices ok')
+        print('\nALL TESTS PASSED')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 def test_github_bulk():
-    """commit a blocchi (poche richieste per molti file) e prefetch via zip."""
+    """chunked commit (few requests for many files) and zip prefetch."""
     import io, zipfile
     from synkodilib.github import GitHub
 
@@ -265,11 +265,11 @@ def test_github_bulk():
     changes['profile/bin.dat'] = bytes([255, 254, 0])
     gh.commit('p', 'base', changes, 'm')
     trees = [c for c in calls if c[1] == '/git/trees']
-    assert len(calls) < 15 and len(trees) == 4, calls   # 1000 file -> 4 alberi, 1 blob binario
+    assert len(calls) < 15 and len(trees) == 4, calls   # 1000 files -> 4 trees, 1 binary blob
     wanted = dict(('profile/f%d.strm' % i, sync.git_sha(('x%d' % i).encode())) for i in range(100))
     gh.prefetch(wanted)
     assert len(gh.cache) == 100 and gh.blob(wanted['profile/f7.strm']) == b'x7'
-    print('commit a blocchi + prefetch zip ok (%d richieste per 1001 file)' % len(calls))
+    print('chunked commit + zip prefetch ok (%d requests for 1001 files)' % len(calls))
 
 
 if __name__ == '__main__':

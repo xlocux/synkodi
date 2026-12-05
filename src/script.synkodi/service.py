@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""All'avvio: configurazione iniziale (una volta) e sincronizzazione automatica.
+"""At start-up: initial setup (once) and automatic sync.
 
-- completa (file, videoteca, impostazioni): all'avvio e ogni `sync_interval` minuti
-- leggera (preferiti + visti/punti di ripresa): all'avvio, a ogni stop/fine riproduzione
-  e ogni minuto, cosi' un film fermato a meta' riparte dallo stesso punto sull'altra Firestick
+- full (files, library, settings): at start-up and every `sync_interval` minutes
+- light (favourites + watched/resume points): at start-up, on every playback stop/end
+  and every minute, so a movie stopped halfway resumes at the same point on the other device
 """
 import os
 import sys
@@ -16,8 +16,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'res
 from synkodilib import app, sync  # noqa: E402
 from synkodilib.setup import first_run_setup  # noqa: E402
 
-LITE_EVERY = 60         # secondi
-AFTER_PLAYBACK = 8      # lascia a Stream4Me il tempo di scrivere il punto di ripresa
+LITE_EVERY = 60         # seconds
+AFTER_PLAYBACK = 8      # give Stream4Me time to write the resume point
 
 
 class Watcher(xbmc.Player):
@@ -44,7 +44,7 @@ def enabled():
 
 
 monitor = xbmc.Monitor()
-# lascia a Kodi il tempo di finire l'avvio
+# let Kodi finish starting up
 if not monitor.waitForAbort(15):
     first_run_setup()
     watcher = Watcher()

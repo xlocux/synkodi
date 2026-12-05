@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Parte che parla con Kodi: preferiti (JSON-RPC) e "visti" di Stream4Me (sqlite)."""
+"""The part that talks to Kodi: favourites (JSON-RPC) and Stream4Me "viewed" (sqlite)."""
 import json
 import os
 import pickle
@@ -42,7 +42,7 @@ class Favourites(Virtual):
             if f.get('type') == 'unknown':
                 continue
             out.append(dict((k, v) for k, v in f.items() if v not in (None, '')))
-        # ordine canonico, altrimenti due Firestick si rimandano la lista in loop
+        # canonical order, otherwise two devices keep sending the list back and forth
         return sorted(out, key=fav_key)
 
     def merge(self, base, local, remote):
@@ -56,7 +56,7 @@ class Favourites(Virtual):
         return p
 
     def apply(self, target):
-        # AddFavourite e' un interruttore: aggiunge se manca, rimuove se esiste
+        # AddFavourite is a toggle: adds if missing, removes if present
         cur = dict((fav_key(f), f) for f in self.read())
         want = dict((fav_key(f), f) for f in target)
         for k, f in cur.items():
@@ -68,7 +68,7 @@ class Favourites(Virtual):
 
 
 class S4MeViewed(Virtual):
-    """Tabella 'viewed' di Stream4Me: tmdb_id -> secondi (film) o {"SxE": secondi} (serie)."""
+    """Stream4Me 'viewed' table: tmdb_id -> seconds (movies) or {"SxE": seconds} (series)."""
     name = 's4me_viewed'
     path = 's4me/viewed.json'
 
@@ -78,7 +78,7 @@ class S4MeViewed(Virtual):
     def _db(self):
         p = translate(S4ME_DB)
         if not os.path.isfile(p):
-            raise RuntimeError('Stream4Me non ancora avviato (db.sqlite assente)')
+            raise RuntimeError('Stream4Me has not been started yet (db.sqlite missing)')
         return sqlite3.connect(p, timeout=15)
 
     def read(self):
