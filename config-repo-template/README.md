@@ -1,4 +1,4 @@
-# synkodi-config (PRIVATO)
+# synkodi-config (PRIVATE)
 
-Repo gestito da Synkodi: non modificare a mano i file in `profile/`, `favourites.json`, `s4me/`.
-`synkodi.json` decide cosa si sincronizza (glob relativi a `special://profile/`).
+Repository managed by Synkodi. Do not edit `profile/`, `favourites.json` or `s4me/` by hand.
+`synkodi.json` decides what gets synced (globs relative to `special://profile/`).

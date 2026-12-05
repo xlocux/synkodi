@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Synkodi: sincronizzazione config/preferiti/serie via GitHub, assistente AI, stato addon."""
+"""Synkodi: sincronizzazione config/preferiti/serie via GitHub e stato addon."""
 import os
 import sys
 
@@ -10,40 +10,6 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'res
 
 from synkodilib import app, sync  # noqa: E402
 from synkodilib.setup import ADDONS, first_run_setup  # noqa: E402
-
-
-def ai_chat():
-    from synkodilib import ai
-    from synkodilib.kodiglue import Favourites, translate
-    a = app.addon()
-    try:
-        favs = Favourites().read()
-    except Exception:
-        favs = []
-    titles = []
-    for rel in ('Film', 'Serie TV'):
-        for base in ('addon_data/plugin.video.s4me/videolibrary/', 'addon_data/plugin.video.s4me/library/'):
-            d = translate('special://profile/' + base + rel)
-            if os.path.isdir(d):
-                titles += [n.split(' [')[0] for n in sorted(os.listdir(d))]
-    chat = ai.Chat(a.getSetting('ai_url') or 'https://api.deepseek.com', a.getSetting('ai_key'),
-                   a.getSetting('ai_model') or 'deepseek-chat', cafile=app.cafile(),
-                   context=ai.build_context(favs, titles))
-    dlg = xbmcgui.Dialog()
-    question = ''
-    while True:
-        question = dlg.input('Chiedi all\'AI (annulla per uscire)', defaultt='')
-        if not question:
-            return
-        prog = xbmcgui.DialogProgress()
-        prog.create('Synkodi AI', 'Sto pensando...')
-        try:
-            answer = chat.ask(question)
-        except ai.AIError as e:
-            answer = 'Errore: %s' % e
-        finally:
-            prog.close()
-        dlg.textviewer('Synkodi AI', answer)
 
 
 def status():
@@ -66,9 +32,8 @@ def status():
 MENU = [
     ('Sincronizza ora (invia e ricevi)', lambda: app.run_sync(sync.MODE_BOTH)),
     ('Solo ricevi dal repo (nuova Firestick)', lambda: app.run_sync(sync.MODE_PULL)),
-    ('Assistente AI', ai_chat),
     ('Stato addon / reinstalla', status),
-    ('Configura (GitHub, AI)', lambda: app.addon().openSettings()),
+    ('Configura (GitHub)', lambda: app.addon().openSettings()),
 ]
 
 sel = xbmcgui.Dialog().select('Synkodi', [m[0] for m in MENU])

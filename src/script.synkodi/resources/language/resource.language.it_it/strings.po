@@ -1,0 +1,57 @@
+# Synkodi Installer strings
+msgid ""
+msgstr ""
+"Project-Id-Version: script.synkodi
+"
+"Language: it_IT
+"
+"MIME-Version: 1.0
+"
+"Content-Type: text/plain; charset=UTF-8
+"
+"Content-Transfer-Encoding: 8bit
+"
+
+msgctxt "#32000"
+msgid "GitHub sync"
+msgstr "Sincronizzazione GitHub"
+
+msgctxt "#32001"
+msgid "Config repository (user/name, private)"
+msgstr "Repository config (utente/nome, privato)"
+
+msgctxt "#32002"
+msgid "GitHub token (Contents: read/write on that repo only)"
+msgstr "Token GitHub (Contents: lettura/scrittura solo su quel repo)"
+
+msgctxt "#32003"
+msgid "Branch"
+msgstr "Ramo"
+
+msgctxt "#32004"
+msgid "Name of this device"
+msgstr "Nome di questo dispositivo"
+
+msgctxt "#32005"
+msgid "Sync automatically"
+msgstr "Sincronizza automaticamente"
+
+msgctxt "#32006"
+msgid "Automatic sync: receive only (do not upload)"
+msgstr "Sync automatica: solo ricezione (non inviare)"
+
+msgctxt "#32007"
+msgid "Full sync interval (minutes)"
+msgstr "Intervallo sync completa (minuti)"
+
+msgctxt "#32008"
+msgid "Update the Kodi library after receiving new series/movies"
+msgstr "Aggiorna la videoteca Kodi dopo aver ricevuto nuove serie/film"
+
+msgctxt "#32020"
+msgid "General"
+msgstr "Generale"
+
+msgctxt "#32021"
+msgid "Initial setup done"
+msgstr "Configurazione iniziale eseguita"

@@ -6,6 +6,8 @@ import xbmcgui
 ADDONS = [
     ('plugin.video.s4me', 'Stream4Me'),
     ('plugin.video.wltvhelper', 'World Live TV Helper'),
+    ('script.ezmaintenanceplus', 'EZ Maintenance+'),
+    ('plugin.program.autocompletion', 'AutoCompletion'),
 ]
 
 

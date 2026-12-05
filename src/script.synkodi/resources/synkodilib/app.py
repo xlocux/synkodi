@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Collante tra Kodi e il motore di sync / assistente AI."""
+"""Glue between Kodi and the sync engine."""
 import os
 import socket
 

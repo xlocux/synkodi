@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
-<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.1" provider-name="xlocux">
+<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.2" provider-name="xlocux">
 	<extension point="xbmc.addon.repository" name="Synkodi Repository">
 		<!-- Repo Synkodi: meta-addon + mirror dell'installer Stream4Me -->
 		<dir>
@@ -16,6 +16,13 @@
 			<datadir zip="true">https://WorldLiveTV.github.io/repo/</datadir>
 			<hashes>true</hashes>
 		</dir>
+		<!-- Repo di peno64: EZ Maintenance+ (letto direttamente dalla fonte) -->
+		<dir>
+			<info compressed="false">https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/addons.xml</info>
+			<checksum>https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/addons.xml.md5</checksum>
+			<datadir zip="true">https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/</datadir>
+			<hashes>true</hashes>
+		</dir>
 	</extension>
 	<extension point="xbmc.addon.metadata">
 		<summary lang="it_IT">Installa in un colpo solo Stream4Me e World Live TV Helper</summary>
@@ -29,20 +36,22 @@
 		</assets>
 	</extension>
 </addon>
-<addon id="script.synkodi" name="Synkodi Installer" version="1.1.1" provider-name="xlocux">
+<addon id="script.synkodi" name="Synkodi Installer" version="1.2.1" provider-name="xlocux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<!-- Installando questo addon Kodi installa automaticamente anche questi -->
 		<import addon="repository.synkodi" version="1.0.0"/>
 		<import addon="plugin.video.s4me" version="1.7.0"/>
 		<import addon="plugin.video.wltvhelper" version="1.2.0"/>
+		<import addon="script.ezmaintenanceplus"/>
+		<import addon="plugin.program.autocompletion"/>
 	</requires>
 	<extension point="xbmc.python.script" library="default.py">
 		<provides>executable</provides>
 	</extension>
 	<extension point="xbmc.service" library="service.py" start="login"/>
 	<extension point="xbmc.addon.metadata">
-		<summary lang="it_IT">Installa Stream4Me + WLTV, sincronizza config/preferiti/serie via GitHub, assistente AI</summary>
+		<summary lang="it_IT">Installa Stream4Me + WLTV + EZ Maintenance+ + AutoCompletion, sincronizza config/preferiti/serie via GitHub</summary>
 		<summary lang="en_GB">Installs and sets up Stream4Me + World Live TV Helper</summary>
 		<description lang="it_IT">Pacchetto unico: installandolo, Kodi scarica Stream4Me e World Live TV Helper con tutte le dipendenze. Al primo avvio lancia la configurazione iniziale di entrambi.</description>
 		<platform>all</platform>

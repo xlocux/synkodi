@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.1" provider-name="xlocux">
+<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.2" provider-name="xlocux">
 	<extension point="xbmc.addon.repository" name="Synkodi Repository">
 		<!-- Repo Synkodi: meta-addon + mirror dell'installer Stream4Me -->
 		<dir>
@@ -13,6 +13,13 @@
 			<info compressed="false">https://WorldLiveTV.github.io/repo/addons.xml</info>
 			<checksum>https://WorldLiveTV.github.io/repo/addons.xml.md5</checksum>
 			<datadir zip="true">https://WorldLiveTV.github.io/repo/</datadir>
+			<hashes>true</hashes>
+		</dir>
+		<!-- Repo di peno64: EZ Maintenance+ (letto direttamente dalla fonte) -->
+		<dir>
+			<info compressed="false">https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/addons.xml</info>
+			<checksum>https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/addons.xml.md5</checksum>
+			<datadir zip="true">https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/</datadir>
 			<hashes>true</hashes>
 		</dir>
 	</extension>

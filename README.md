@@ -1,63 +1,67 @@
 # Synkodi
 
-Repository Kodi personale che installa **in un colpo solo**:
+A personal Kodi repository that installs **everything in one go** and keeps several Firesticks in sync:
 
-- **Stream4Me** (`plugin.video.s4me`), mirror dell'installer ufficiale di
-  https://stream4me.github.io: al primo avvio scarica da solo l'addon completo dal ramo `stable` e poi si aggiorna da solo.
-- **World Live TV Helper** (`plugin.video.wltvhelper`): canali TV, EPG e loghi. Non è copiato qui:
-  il repository Synkodi punta direttamente al repo ufficiale WorldLiveTV, quindi gli aggiornamenti arrivano dalla fonte.
-- Le dipendenze (`script.module.requests`, `inputstreamhelper`, `routing`, ...) arrivano dal repo ufficiale di Kodi.
+- **Stream4Me** (`plugin.video.s4me`): mirror of the official installer from
+  https://stream4me.github.io. On first start it downloads the full add-on from the `stable` branch and then updates itself.
+  The build always fetches the latest official installer (a daily GitHub Action rebuilds `docs/`).
+- **World Live TV Helper** (`plugin.video.wltvhelper`): live TV, EPG and logos. Not copied here: the repository points
+  straight at the official WorldLiveTV repo, so updates come from the source.
+- **EZ Maintenance+** (`script.ezmaintenanceplus`): also read directly from the peno64 repository.
+- **AutoCompletion** (`plugin.program.autocompletion`): search suggestions for the on-screen keyboard, from the official Kodi repo.
+- Dependencies (`script.module.requests`, `inputstreamhelper`, `routing`, ...) come from the official Kodi repo.
+- **Config sync** between Firesticks through a private GitHub repo (see below).
 
-Testato come struttura per Kodi 19+ (Python 3), pensato per Kodi 22 su Firestick.
+Tested with Kodi 21.3 on Fire TV Stick (Python 3); structure is compatible with Kodi 19+.
 
-## Installazione sulla Firestick (una volta sola)
+## Installing on a Firestick (once)
 
-1. **Impostazioni → Sistema → Add-on → Sorgenti sconosciute: ON** (conferma l'avviso).
-2. **Impostazioni → File manager → Aggiungi sorgente → `<Nessuno>`**, scrivi
-   `https://xlocux.github.io/synkodi/` e chiamala `synkodi`.
-3. **Add-on → Installa da file zip → synkodi → `repository.synkodi-1.0.1.zip`**.
-4. **Add-on → Installa da repository → Synkodi Repository → Add-on programmi → Synkodi Installer → Installa**.
-   Kodi mostra la lista degli addon che installerà insieme (Stream4Me, World Live TV Helper, dipendenze): conferma con OK.
-5. Dopo ~15 secondi parte la configurazione iniziale di Stream4Me. Al riavvio successivo di Kodi tutto è pronto.
+1. **Settings -> System -> Add-ons -> Unknown sources: ON**.
+2. **Settings -> File manager -> Add source -> `<None>`**, enter `https://xlocux.github.io/synkodi/`, name it `synkodi`.
+3. **Add-ons -> Install from zip file -> synkodi -> `repository.synkodi-1.0.2.zip`**.
+4. **Add-ons -> Install from repository -> Synkodi Repository -> Program add-ons -> Synkodi Installer -> Install**.
+   Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, EZ Maintenance+, AutoCompletion, dependencies): confirm with OK.
+5. About 15 seconds later the initial Stream4Me setup starts.
 
-Da **Add-on programmi → Synkodi Installer** puoi vedere lo stato degli addon e rilanciare la configurazione.
+Synkodi Installer is a *program* add-on: find it under **Add-ons -> Program add-ons**. From there you can sync, check add-on status and open the settings.
 
-## Struttura
+## Syncing between Firesticks
 
-```
-src/repository.synkodi/   repository addon (2 sorgenti: Synkodi + WorldLiveTV ufficiale)
-src/script.synkodi/       meta-addon: dipende da Stream4Me e WLTV Helper, configurazione al primo avvio
-vendor/S4Me-installer.zip installer ufficiale Stream4Me (GPL v3), ri-impacchettato come plugin.video.s4me
-tools/build_repo.py       genera docs/ (addons.xml, zip, md5, index.html)
-docs/                     quello che serve GitHub Pages (https://xlocux.github.io/synkodi/)
-```
+Synkodi keeps several Firesticks aligned through a **private GitHub repo** (e.g. `xlocux/synkodi-config`, create it empty):
 
-Per pubblicare una modifica: cambia `version` nell'`addon.xml`, lancia `python3 tools/build_repo.py`, fai commit e push.
-
-## Sincronizzazione tra Firestick (v1.1)
-
-Synkodi tiene allineate piu' Firestick usando un **repo GitHub privato** (`xlocux/synkodi-config`, da creare vuoto):
-
-| Cosa | Come |
+| What | How |
 |---|---|
-| Preferiti Kodi | letti/scritti via JSON-RPC, merge a 3 vie (aggiunte e rimozioni di entrambe le Firestick) |
-| Serie/film di Stream4Me | cartella `videolibrary` (`.strm`, `.nfo`, `.json`) di `addon_data/plugin.video.s4me` |
-| Visti / punti di ripresa | tabella `viewed` di `db.sqlite` di Stream4Me, esportata come `s4me/viewed.json`, merge per chiave (vale la visione piu' avanzata) |
-| Impostazioni addon, `sources.xml` | file sotto `special://profile/` come da `synkodi.json` (se due Firestick cambiano lo stesso file vince il remoto, la copia locale va in `addon_data/script.synkodi/conflicts/`) |
+| Kodi favourites | read/written through JSON-RPC, three-way merge (additions and removals from both devices are kept) |
+| Stream4Me series/movies | the `videolibrary` folder (`.strm`, `.nfo`, `.json`) under `addon_data/plugin.video.s4me` |
+| Watched state and **resume points** | Stream4Me `viewed` table in `db.sqlite`, exported as `s4me/viewed.json`, merged per key (the furthest position wins) |
+| Add-on settings, `sources.xml` | files under `special://profile/` as listed in `synkodi.json`; if two devices change the same file the remote one wins and the local copy is saved in `addon_data/script.synkodi/conflicts/` |
 
-Il token e la chiave AI stanno in `addon_data/script.synkodi/` e **non vengono mai sincronizzati**.
+The token lives in `addon_data/script.synkodi/` and is **never synced**.
+
+- **Full sync** (all files): at start-up and every N minutes (default 30).
+- **Light sync** (favourites + watched/resume points only, a few seconds): when playback stops, at start-up and every minute,
+  so a film stopped halfway resumes at the same point on the other Firestick.
+- The Fire TV sleeps after a while and stops Kodi: syncing only happens while Kodi is running.
 
 ### Setup
-1. Su GitHub: crea il repo privato `synkodi-config` e un **fine-grained token** con permesso *Contents: Read and write* solo su quel repo.
-2. Su ogni Firestick: **Synkodi Installer -> Configura**: repo `xlocux/synkodi-config`, token, nome dispositivo.
-3. Prima Firestick: **Sincronizza ora** (crea il manifest e carica tutto). Le altre: **Solo ricevi** la prima volta, poi automatico (all'avvio e ogni N minuti).
+1. On GitHub create the private repo `synkodi-config` and a **fine-grained token** with *Contents: Read and write* on that repo only.
+2. On every Firestick: **Synkodi Installer -> Configure**: repo `xlocux/synkodi-config`, token, device name.
+3. First Firestick: **Sync now** (creates the manifest and uploads). Other Firesticks: **Receive only** the first time, then it is automatic.
 
-Dopo aver ricevuto impostazioni/addon_data conviene riavviare Kodi. Per cambiare cosa si sincronizza modifica `synkodi.json` nel repo di config (esempio in `config-repo-template/`).
+Restart Kodi after receiving add-on settings. To change what is synced edit `synkodi.json` in the config repo
+(example in `config-repo-template/`).
 
-## Assistente AI
+## Layout
 
-**Synkodi Installer -> Assistente AI**: chat testuale che conosce preferiti e titoli in videoteca. Usa un endpoint compatibile OpenAI: predefinito l'**API ufficiale DeepSeek** (`https://api.deepseek.com`, modello `deepseek-chat`) con la tua chiave personale. Non usa la chat web ne' aggira protezioni.
+```
+src/repository.synkodi/   repository add-on (4 sources: Synkodi, official WorldLiveTV, peno64, ...)
+src/script.synkodi/       meta add-on: depends on Stream4Me, WLTV Helper, EZ Maintenance+, AutoCompletion; sync engine
+vendor/S4Me-installer.zip fallback copy of the official Stream4Me installer (GPL v3)
+tools/build_repo.py       builds docs/ (addons.xml, zips, md5, index.html)
+tests/test_sync.py        sync engine tests (fake GitHub, simulated Firesticks)
+docs/                     what GitHub Pages serves (https://xlocux.github.io/synkodi/)
+.github/workflows/        daily rebuild with the latest Stream4Me installer
+```
 
-## Test
-
-`python tests/test_sync.py` (motore di sync con GitHub finto e due Firestick simulate).
+To publish a change: bump `version` in `addon.xml`, run `python3 tools/build_repo.py`, commit and push.
+Tests: `python tests/test_sync.py`.

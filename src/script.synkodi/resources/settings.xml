@@ -1,78 +1,59 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <settings version="1">
 	<section id="script.synkodi">
-		<category id="sync" label="Sincronizzazione GitHub">
+		<category id="sync" label="32000">
 			<group id="1">
-				<setting id="gh_repo" type="string" label="Repository config (utente/nome, privato)">
+				<setting id="gh_repo" type="string" label="32001">
 					<level>0</level>
 					<default></default>
-					<control type="edit" format="string"><heading>utente/repo</heading></control>
+					<control type="edit" format="string"><heading>32001</heading></control>
 				</setting>
-				<setting id="gh_token" type="string" label="Token GitHub (permesso Contents: lettura/scrittura sul solo repo)">
+				<setting id="gh_token" type="string" label="32002">
 					<level>0</level>
 					<default></default>
-					<control type="edit" format="string"><heading>Token</heading><hidden>true</hidden></control>
+					<control type="edit" format="string"><heading>32002</heading><hidden>true</hidden></control>
 				</setting>
-				<setting id="gh_branch" type="string" label="Ramo">
+				<setting id="gh_branch" type="string" label="32003">
 					<level>0</level>
 					<default>main</default>
-					<control type="edit" format="string"><heading>Ramo</heading></control>
+					<control type="edit" format="string"><heading>32003</heading></control>
 				</setting>
-				<setting id="device_name" type="string" label="Nome di questa Firestick">
+				<setting id="device_name" type="string" label="32004">
 					<level>0</level>
 					<default></default>
-					<control type="edit" format="string"><heading>Nome</heading></control>
+					<control type="edit" format="string"><heading>32004</heading></control>
 				</setting>
 			</group>
 			<group id="2">
-				<setting id="auto_sync" type="boolean" label="Sincronizza automaticamente">
+				<setting id="auto_sync" type="boolean" label="32005">
 					<level>0</level>
 					<default>true</default>
-					<control type="toggle"/>
+					<control type="toggle"></control>
 				</setting>
-				<setting id="auto_pull_only" type="boolean" label="Automatico: solo ricevi (non inviare)">
+				<setting id="auto_pull_only" type="boolean" label="32006">
 					<level>0</level>
 					<default>false</default>
-					<control type="toggle"/>
+					<control type="toggle"></control>
 				</setting>
-				<setting id="sync_interval" type="integer" label="Ogni quanti minuti">
+				<setting id="sync_interval" type="integer" label="32007">
 					<level>0</level>
 					<default>30</default>
 					<constraints><minimum>5</minimum><step>5</step><maximum>1440</maximum></constraints>
-					<control type="edit" format="integer"><heading>Minuti</heading></control>
+					<control type="edit" format="integer"><heading>32007</heading></control>
 				</setting>
-				<setting id="update_library" type="boolean" label="Aggiorna la videoteca Kodi dopo aver ricevuto nuove serie/film">
+				<setting id="update_library" type="boolean" label="32008">
 					<level>0</level>
 					<default>true</default>
-					<control type="toggle"/>
+					<control type="toggle"></control>
 				</setting>
 			</group>
 		</category>
-		<category id="ai" label="Assistente AI">
+		<category id="general" label="32020">
 			<group id="1">
-				<setting id="ai_url" type="string" label="URL API (compatibile OpenAI)">
-					<level>0</level>
-					<default>https://api.deepseek.com</default>
-					<control type="edit" format="string"><heading>URL</heading></control>
-				</setting>
-				<setting id="ai_model" type="string" label="Modello">
-					<level>0</level>
-					<default>deepseek-chat</default>
-					<control type="edit" format="string"><heading>Modello</heading></control>
-				</setting>
-				<setting id="ai_key" type="string" label="Chiave API">
-					<level>0</level>
-					<default></default>
-					<control type="edit" format="string"><heading>Chiave API</heading><hidden>true</hidden></control>
-				</setting>
-			</group>
-		</category>
-		<category id="general" label="Generale">
-			<group id="1">
-				<setting id="setup_done" type="boolean" label="Configurazione iniziale eseguita">
+				<setting id="setup_done" type="boolean" label="32021">
 					<level>0</level>
 					<default>false</default>
-					<control type="toggle"/>
+					<control type="toggle"></control>
 				</setting>
 			</group>
 		</category>
