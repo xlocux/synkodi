@@ -1,6 +1,6 @@
 # Phone remote
 
-1. **Synkodi → Configure → Tools → Phone remote: ON**
+1. **Synkodi → Configure → Tools → Phone remote: ON** (off by default)
 2. **Synkodi → Phone remote (QR code)** and scan. Bookmark the page.
 
 ![Phone remote](https://synkodi.locu.uk/img/remote.jpg)

@@ -17,7 +17,7 @@ Tested with Kodi 21.3 on Fire TV Stick (Python 3); structure is compatible with 
 
 1. **Settings -> System -> Add-ons -> Unknown sources: ON**.
 2. **Settings -> File manager -> Add source -> `<None>`**, enter `https://synkodi.locu.uk/`, name it `synkodi`.
-3. **Add-ons -> Install from zip file -> synkodi -> `repository.synkodi-1.0.2.zip`**.
+3. **Add-ons -> Install from zip file -> synkodi -> the `repository.synkodi` zip**.
 4. **Add-ons -> Install from repository -> Synkodi Repository -> Program add-ons -> Synkodi -> Install**.
    Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, AutoCompletion, dependencies): confirm with OK.
 5. About 15 seconds later the initial Stream4Me setup starts.
@@ -64,7 +64,7 @@ Under **Synkodi -> Tools** (add-on settings) and in the Synkodi menu:
 
 - **Clean up**: deletes Kodi's temp files, downloaded add-on packages and scraper caches (replaces EZ Maintenance+; library, settings and add-ons are untouched, logs are kept).
 - **Type on the keyboard from your phone** (off by default): while Kodi's on-screen keyboard is open, a small QR code appears on it. Scan it, type on the phone, and the text appears in the keyboard (Enter sends OK). Stream4Me's saved searches (its search history, whoever typed them) show up under the field as tap-to-fill buttons. Same rules as the token page: plain HTTP on the local network, one-time random address, the server runs only while the keyboard is open. Checks the keyboard once a second while enabled.
-- **Phone remote** (off by default): a web page for your phone with *Resume where I left off*, search (Stream4Me global search: all / films / series), *New films / New series*, *Live TV* by channel name (World Live TV Helper channels), now playing with ±30 s / play-pause / stop, volume, arrows and a *Continue watching* list. Turn it on under Tools, then **Show the phone remote QR code**, scan it once and bookmark the page. The address is fixed (port 8765) and contains a long random secret kept in Kodi's private folder; plain HTTP on the local network, and the page can only run a fixed list of commands. "Resume" uses Kodi's video library (items stopped halfway), not Stream4Me's own history.
+- **Phone remote** (off by default): a web page for your phone with *Resume where I left off*, search (Stream4Me global search: all / films / series), *New films / New series*, *Live TV* by channel name (World Live TV Helper channels), an *Apps* launcher (video add-ons and scripts), now playing with ±30 s / play-pause / stop, volume, arrows and a *Continue watching* list. Turn it on under Tools, then **Show the phone remote QR code**, scan it once and bookmark the page. The address is fixed (port 8765) and contains a long random secret kept in Kodi's private folder; plain HTTP on the local network, and the page can only run a fixed list of commands. "Resume" replays what last started playing from a plug-in or `.strm` (remembered by Synkodi in one small file, `lastplayed.json`), then falls back to Stream4Me's own watch history.
 - **Quit Kodi**: closes Kodi from the menu. *Add "Quit Kodi" to the favourites* (Tools) lets a skin show it in its main menu.
 - The metadata scrapers need their cache folder `special://temp/scrapers/<id>`, which Kodi empties at start and the scrapers cannot recreate; Synkodi keeps those folders present (without them the TMDb scan stops at 15%).
 
@@ -75,6 +75,10 @@ src/repository.synkodi/   repository add-on (sources: Synkodi, official WorldLiv
 src/script.synkodi/       meta add-on: depends on Stream4Me, WLTV Helper, AutoCompletion; sync engine
 vendor/S4Me-installer.zip fallback copy of the official Stream4Me installer (GPL v3)
 tools/build_repo.py       builds docs/ (addons.xml, zips, md5, index.html)
+site/img/                 screenshots for the public page and the wiki
+tools/site.html           template of the public page (docs/index.html)
+wiki/                     source of the GitHub wiki pages
+LICENSE                   GPL-3.0-or-later
 tests/test_sync.py        sync engine tests (fake GitHub, simulated Firesticks)
 docs/                     what GitHub Pages serves (https://synkodi.locu.uk/)
 .github/workflows/        daily rebuild with the latest Stream4Me installer
