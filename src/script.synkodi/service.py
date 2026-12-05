@@ -12,6 +12,11 @@ import time
 import xbmc
 import xbmcvfs
 
+# Kodi empties special://temp at every start, and the TMDb scrapers create their cache folder
+# with a non-recursive mkdir: without this parent folder every scan fails (stuck at 15%).
+# Done first, before the slower imports, because the library scan starts right at boot.
+os.makedirs(xbmcvfs.translatePath('special://temp/scrapers'), exist_ok=True)
+
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources'))
 
 from synkodilib import app, sync  # noqa: E402
@@ -43,10 +48,6 @@ def mode():
 def enabled():
     return app.addon().getSettingBool('auto_sync') and app.configured()
 
-
-# Kodi empties special://temp at every start, and the TMDb scrapers create their cache folder
-# with a non-recursive mkdir: without this parent folder every scan fails (stuck at 15%).
-xbmcvfs.mkdirs('special://temp/scrapers/')
 
 monitor = xbmc.Monitor()
 # let Kodi finish starting up
