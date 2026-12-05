@@ -7,6 +7,7 @@
 """
 import os
 import sys
+import threading
 import time
 
 import xbmc
@@ -27,6 +28,18 @@ def keep_scraper_dirs():
 
 
 keep_scraper_dirs()
+
+
+def _keep_early():
+    # Kodi empties temp while it starts and the first scan runs ~15 s after boot, before the main
+    # loop below is reached: for the first 90 s the folders are re-created every half second.
+    end = time.time() + 90
+    while time.time() < end:
+        time.sleep(0.5)
+        keep_scraper_dirs()
+
+
+threading.Thread(target=_keep_early, daemon=True).start()
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources'))
 
