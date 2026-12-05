@@ -9,12 +9,17 @@ import hashlib
 import io
 import json
 import os
+import re
 import ssl
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
 API = 'https://api.github.com'
+MAX_DOWNLOAD = 200 * 1024 * 1024
+_REPO_RE = re.compile(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z')
+_BRANCH_RE = re.compile(r'^[A-Za-z0-9_][A-Za-z0-9_./-]*\Z')
 
 
 class GitHubError(Exception):
@@ -25,6 +30,17 @@ class GitHubError(Exception):
 
 class EmptyRepo(GitHubError):
     pass
+
+
+class _SameHostRedirect(urllib.request.HTTPRedirectHandler):
+    """urllib re-sends the Authorization header to wherever a redirect points.
+    Drop it when the redirect leaves the original host, so the token never goes elsewhere."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = urllib.request.HTTPRedirectHandler.redirect_request(self, req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(newurl).hostname != urllib.parse.urlsplit(req.full_url).hostname:
+            new.remove_header('Authorization')
+        return new
 
 
 def _ssl_context(cafile=None):
@@ -38,8 +54,14 @@ class GitHub(object):
         self.repo = repo.strip().strip('/')
         self.token = token.strip()
         self.branch = branch.strip() or 'main'
+        if not _REPO_RE.match(self.repo) or any(set(x) == {'.'} for x in self.repo.split('/')):
+            raise GitHubError(0, 'repository must look like owner/name')
+        if not _BRANCH_RE.match(self.branch) or '..' in self.branch:
+            raise GitHubError(0, 'invalid branch name')
         self.timeout = timeout
         self.ctx = _ssl_context(cafile)
+        self._opener = urllib.request.build_opener(
+            urllib.request.HTTPSHandler(context=self.ctx), _SameHostRedirect)
         self.cache = {}   # sha -> contenuto, riempita da prefetch()
 
     # -- HTTP -------------------------------------------------------------
@@ -54,7 +76,7 @@ class GitHub(object):
         if data is not None:
             req.add_header('Content-Type', 'application/json')
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout, context=self.ctx) as r:
+            with self._opener.open(req, timeout=self.timeout) as r:
                 raw = r.read()
                 return json.loads(raw.decode('utf-8')) if raw else None
         except urllib.error.HTTPError as e:
@@ -98,8 +120,11 @@ class GitHub(object):
         req = urllib.request.Request(url)
         req.add_header('Authorization', 'Bearer ' + self.token)
         req.add_header('User-Agent', 'synkodi')
-        with urllib.request.urlopen(req, timeout=300, context=self.ctx) as r:
-            return r.read()
+        with self._opener.open(req, timeout=300) as r:
+            data = r.read(MAX_DOWNLOAD + 1)
+        if len(data) > MAX_DOWNLOAD:
+            raise GitHubError(0, 'download too large')
+        return data
 
     def prefetch(self, wanted, threshold=25):
         """wanted: {path: sha}. When there are many, download the WHOLE repo as one zip

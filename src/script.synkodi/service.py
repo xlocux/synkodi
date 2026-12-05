@@ -43,6 +43,7 @@ def enabled():
     return app.addon().getSettingBool('auto_sync') and app.configured()
 
 
+
 monitor = xbmc.Monitor()
 # let Kodi finish starting up
 if not monitor.waitForAbort(15):

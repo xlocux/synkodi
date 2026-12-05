@@ -2,12 +2,13 @@
 """Glue between Kodi and the sync engine."""
 import os
 import socket
+import time
 
 import xbmc
 import xbmcaddon
 import xbmcgui
 
-from . import sync
+from . import sync, vault
 from .github import GitHub, GitHubError
 from .kodiglue import Favourites, S4MeViewed, translate
 
@@ -32,14 +33,27 @@ def cafile():
     return p if os.path.isfile(p) else None
 
 
+def token():
+    return vault.load(addon())
+
+
 def configured():
-    a = addon()
-    return bool(a.getSetting('gh_repo').strip() and a.getSetting('gh_token').strip())
+    return bool(addon().getSetting('gh_repo').strip() and token())
 
 
 def device_name():
     a = addon()
     return a.getSetting('device_name').strip() or socket.gethostname() or 'firestick'
+
+
+_last_refused = [0]
+
+
+def _notify_refused(msg):
+    # the service retries every few minutes: tell the user at most once an hour
+    if time.time() - _last_refused[0] > 3600:
+        _last_refused[0] = time.time()
+        notify('Sync stopped: ' + msg, 15000)
 
 
 def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
@@ -51,14 +65,23 @@ def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
                                            '(Program add-ons > Synkodi > Configure).')
             a.openSettings()
         return None
-    gh = GitHub(a.getSetting('gh_repo'), a.getSetting('gh_token'),
-                a.getSetting('gh_branch') or 'main', cafile=cafile())
+    try:
+        gh = GitHub(a.getSetting('gh_repo'), token(), a.getSetting('gh_branch') or 'main', cafile=cafile())
+    except GitHubError as e:
+        log('settings error: %s' % e)
+        if not quiet:
+            notify('Check the settings: %s' % e, 8000)
+        return None
     profile = translate('special://profile/')
     state = os.path.join(translate(a.getAddonInfo('profile')), 'state.json')
     virtuals = [Favourites(), S4MeViewed()]
     eng = sync.Engine(gh, profile, state, virtuals, mode=mode, device=device_name(), log=log)
     try:
         res = eng.run(lite=lite)
+    except sync.Refused as e:
+        log('REFUSED: %s' % e)
+        _notify_refused(str(e))
+        return None
     except GitHubError as e:
         log('GitHub error: %s' % e)
         if not quiet:

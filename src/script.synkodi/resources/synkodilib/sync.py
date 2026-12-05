@@ -46,10 +46,27 @@ DEFAULT_MANIFEST = {
     'max_file_kb': 1024,
 }
 # never synced: they contain the token
-NEVER = ['addon_data/script.synkodi/**']
+NEVER = [
+    'addon_data/script.synkodi/**',
+    # whatever the (remote) manifest says, these are never uploaded or overwritten
+    'passwords.xml', 'profiles.xml', 'advancedsettings.xml', 'keymaps/**', 'sources.xml.bak',
+    '**/*.pem', '**/*.key', '**/*.p12',
+]
+MAX_DELETES = 50    # more deletions than this in one sync are refused (see Refused)
 
 MODE_BOTH = 0
 MODE_PULL = 1
+
+
+class Refused(Exception):
+    """The sync was stopped on purpose: it would have deleted too many files."""
+
+
+def safe_rel(rel):
+    """True if rel is a plain relative path with no '..', empty parts, drive letters or NUL."""
+    if not rel or '\\' in rel or '\0' in rel or rel.startswith('/'):
+        return False
+    return all(p not in ('', '.', '..') and ':' not in p for p in rel.split('/'))
 
 
 def git_sha(data):
@@ -96,7 +113,8 @@ class Selector(object):
         self.max_bytes = int(manifest.get('max_file_kb', 1024)) * 1024
 
     def match(self, rel):
-        return (any(r.match(rel) for _p, r in self.include)
+        return (safe_rel(rel)
+                and any(r.match(rel) for _p, r in self.include)
                 and not any(r.match(rel) for r in self.exclude))
 
     def roots(self):
@@ -316,6 +334,8 @@ class Engine(object):
         if hasattr(self.gh, 'prefetch'):
             self.gh.prefetch(need)
 
+        self._check_deletions(local, remote_sel, state, manifest)
+
         push = {}
         for path in sorted(set(local) | set(remote_sel)):
             data = local.get(path)
@@ -363,6 +383,25 @@ class Engine(object):
             self._save_state(state)
         return res
 
+    def _check_deletions(self, local, remote_sel, state, manifest):
+        """Stop before a sync wipes many files here or on GitHub (e.g. a folder deleted by mistake)."""
+        limit = int(manifest.get('max_deletes', MAX_DELETES))
+        here = there = 0
+        for path in set(local) | set(remote_sel):
+            if not path.startswith(PREFIX):
+                continue
+            data, r_sha, b_sha = local.get(path), remote_sel.get(path), state['files'].get(path)
+            l_sha = git_sha(data) if data is not None else None
+            if l_sha == r_sha:
+                continue
+            if data is not None and r_sha is None and l_sha == b_sha:
+                here += 1           # deleted on GitHub: it would be deleted here
+            elif data is None and r_sha is not None and r_sha == b_sha and self.mode == MODE_BOTH:
+                there += 1          # deleted here: it would be deleted on GitHub
+        if here > limit or there > limit:
+            raise Refused('refusing to delete %d local and %d remote files (limit %d); '
+                          'check the sync, or raise "max_deletes" in synkodi.json' % (here, there, limit))
+
     def _mark(self, state, path, sha, data=None):
         if sha is None:
             state['files'].pop(path, None)
@@ -385,6 +424,9 @@ class Engine(object):
             self._mark(state, path, None)
             return
         else:
+            if not safe_rel(path[len(PREFIX):]):
+                self.log('ignoring unsafe path from GitHub: %r' % path)
+                return
             _atomic_write(self._local_path(path), self.gh.blob(r_sha))
             self._mark(state, path, r_sha)
         res.pulled.append(path)

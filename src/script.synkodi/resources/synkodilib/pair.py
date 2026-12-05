@@ -4,6 +4,8 @@
 A one-time random URL path guards the form; the server stops after the first save or after a timeout.
 The page is served over plain HTTP on the local network only.
 """
+import base64
+import hmac
 import html
 import os
 import secrets
@@ -13,14 +15,15 @@ import sys
 import threading
 import time
 import zlib
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
 
 import xbmc
 import xbmcgui
 from xbmcvfs import translatePath as translate
 
-from . import app  # noqa: E402
+from . import app, vault  # noqa: E402
+from .github import EmptyRepo, GitHub, GitHubError  # noqa: E402
 
 TIMEOUT = 300
 PAGE = """<!doctype html><html lang=en><meta charset=utf-8>
@@ -108,59 +111,96 @@ class _Window(xbmcgui.WindowDialog):
             self.cancelled = True
 
 
+def _logo_uri(addon):
+    """The add-on icon as a data: URI, so the page needs no second request."""
+    try:
+        with open(os.path.join(translate(addon.getAddonInfo('path')), 'icon.png'), 'rb') as f:
+            return 'data:image/png;base64,' + base64.b64encode(f.read()).decode('ascii')
+    except OSError:
+        return 'data:,'
+
+
+def _check(repo, token):
+    """Ask GitHub if this token can read the repo. Returns '' if fine, else a message."""
+    try:
+        GitHub(repo, token, cafile=app.cafile()).head()
+    except EmptyRepo:
+        return ''           # brand new repo: the first sync fills it
+    except GitHubError as e:
+        if e.status == 401:
+            return 'GitHub rejected this token (typo, or expired).'
+        if e.status in (403, 404):
+            return 'The repository was not found, or this token cannot access it.'
+        return 'GitHub error: %s' % e
+    except Exception as e:
+        return 'Could not reach GitHub: %s' % e
+    return ''
+
+
+class _Server(ThreadingHTTPServer):
+    daemon_threads = True       # a stalled browser connection must not block the form
+
+
 def run():
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
     import segno
     a = app.addon()
-    secret = secrets.token_urlsafe(8)
+    secret = secrets.token_urlsafe(12)
+    path = '/' + secret
+    logo = _logo_uri(a)
     done = threading.Event()
 
     class H(BaseHTTPRequestHandler):
+        timeout = 15
+
         def log_message(self, *args):
             pass
 
         def _send(self, body, code=200):
-            data = PAGE.replace('@@LOGO@@', '/%s/logo.png' % secret).replace('@@BODY@@', body).encode('utf-8')
+            data = PAGE.replace('@@LOGO@@', logo).replace('@@BODY@@', body).encode('utf-8')
             self.send_response(code)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(data)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('X-Frame-Options', 'DENY')
+            self.send_header('Content-Security-Policy',
+                             "default-src 'none'; img-src data:; style-src 'unsafe-inline'; "
+                             "script-src 'unsafe-inline'; form-action 'self'")
             self.end_headers()
             self.wfile.write(data)
 
+        def _ok_path(self):
+            return hmac.compare_digest(self.path.encode('utf-8', 'replace'), path.encode('utf-8'))
+
         def do_GET(self):
-            if self.path == '/%s/logo.png' % secret:
-                try:
-                    with open(os.path.join(translate(a.getAddonInfo('path')), 'icon.png'), 'rb') as f:
-                        img = f.read()
-                except OSError:
-                    img = b''
-                self.send_response(200)
-                self.send_header('Content-Type', 'image/png')
-                self.send_header('Content-Length', str(len(img)))
-                self.end_headers()
-                self.wfile.write(img)
-                return
-            if self.path != '/' + secret:
+            if not self._ok_path() or done.is_set():
                 return self._send('<p class=err>Not found.</p>', 404)
             self._send(FORM.replace('@@REPO@@', html.escape(a.getSetting('gh_repo'), quote=True)))
 
         def do_POST(self):
-            if self.path != '/' + secret:
+            if not self._ok_path() or done.is_set():
                 return self._send('<p class=err>Not found.</p>', 404)
-            n = min(int(self.headers.get('Content-Length') or 0), 8192)
+            try:
+                n = min(int(self.headers.get('Content-Length') or 0), 8192)
+            except ValueError:
+                n = 0
             f = parse_qs(self.rfile.read(n).decode('utf-8', 'replace'))
-            repo = (f.get('repo') or [''])[0].strip()
+            repo = (f.get('repo') or [''])[0].strip() or a.getSetting('gh_repo').strip()
             token = (f.get('token') or [''])[0].strip()
+            form = FORM.replace('@@REPO@@', html.escape(repo, quote=True))
             if not token:
-                return self._send('<p class=err>Token is empty.</p>' + FORM.replace('@@REPO@@', html.escape(repo, quote=True)))
-            if repo:
-                a.setSetting('gh_repo', repo)
-            a.setSetting('gh_token', token)
+                return self._send('<p class=err>Token is empty.</p>' + form)
+            problem = _check(repo, token)
+            if problem:
+                return self._send('<p class=err>%s</p>' % html.escape(problem) + form)
+            a.setSetting('gh_repo', repo)
+            vault.save(a, token)
             self._send('<p class=ok>&#10003; Saved on the TV</p><p class=sub>You can close this page.</p>')
             done.set()
 
-    srv = HTTPServer(('0.0.0.0', 0), H)
-    url = 'http://%s:%d/%s' % (local_ip(), srv.server_address[1], secret)
+    srv = _Server(('0.0.0.0', 0), H)
+    url = 'http://%s:%d%s' % (local_ip(), srv.server_address[1], path)
     folder = translate(a.getAddonInfo('profile'))
     os.makedirs(folder, exist_ok=True)
     png = os.path.join(folder, 'pair.png')

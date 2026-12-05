@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """The part that talks to Kodi: favourites (JSON-RPC) and Stream4Me "viewed" (sqlite)."""
+import io
 import json
 import os
 import pickle
@@ -11,6 +12,18 @@ import xbmcvfs
 from .sync import Virtual, fav_key, merge_dict, merge_list
 
 S4ME_DB = 'special://profile/addon_data/plugin.video.s4me/db.sqlite'
+
+
+class _PlainUnpickler(pickle.Unpickler):
+    """Only plain data (numbers, strings, lists, dicts): a pickle that names any class or
+    function is refused, so a tampered database cannot run code inside Kodi."""
+
+    def find_class(self, module, name):
+        raise pickle.UnpicklingError('%s.%s is not allowed' % (module, name))
+
+
+def plain_loads(blob):
+    return _PlainUnpickler(io.BytesIO(blob)).load()
 
 
 def rpc(method, params=None):
@@ -90,7 +103,7 @@ class S4MeViewed(Virtual):
         out = {}
         for k, v in rows:
             try:
-                out[str(k)] = pickle.loads(bytes(v))
+                out[str(k)] = plain_loads(bytes(v))
             except Exception:
                 continue
         return out

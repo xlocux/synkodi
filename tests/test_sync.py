@@ -272,6 +272,105 @@ def test_github_bulk():
     print('chunked commit + zip prefetch ok (%d requests for 1001 files)' % len(calls))
 
 
+def test_security():
+    """paths from GitHub, mass deletions, token on redirects, restricted unpickling."""
+    import pickle
+    import urllib.request
+    from synkodilib.github import GitHub, _SameHostRedirect
+
+    # 1. unsafe relative paths are refused
+    for bad in ('../x', 'a/../../x', '/etc/passwd', 'a//b', 'a' + chr(92) + 'b', 'C:/x', 'a/./b', '', 'a' + chr(0) + 'b'):
+        assert not sync.safe_rel(bad), bad
+    assert sync.safe_rel('addon_data/plugin.video.s4me/a b.json')
+    sel = sync.Selector(sync.DEFAULT_MANIFEST, ['favourites'])
+    assert not sel.match('addon_data/plugin.video.s4me/../../../x')
+    # the token folder and credentials never match, even if a manifest includes everything
+    evil = {'include': ['**'], 'exclude': []}
+    sel = sync.Selector(evil, [])
+    for rel in ('addon_data/script.synkodi/settings.xml', 'passwords.xml', 'keymaps/k.xml', 'advancedsettings.xml'):
+        assert not sel.match(rel), rel
+    assert sel.match('guisettings.xml')
+
+    # 2. a remote that suddenly lacks most files is refused, nothing is deleted here
+    tmp = tempfile.mkdtemp()
+    try:
+        gh = FakeGH()
+        a, b = Device(gh, 'A', tmp), Device(gh, 'B', tmp)
+        for i in range(120):
+            a.write('addon_data/plugin.video.s4me/videolibrary/Serie/f%d.strm' % i, 'x%d' % i)
+        a.sync(); b.sync()
+        assert b.exists('addon_data/plugin.video.s4me/videolibrary/Serie/f5.strm')
+        tree = dict(gh.commits[gh.head_sha])
+        gh._commit(gh.head_sha, dict((p, s) for p, s in tree.items() if '/f' not in p))   # wipe on GitHub
+        try:
+            b.sync()
+            raise AssertionError('mass deletion was not refused')
+        except sync.Refused:
+            pass
+        assert b.exists('addon_data/plugin.video.s4me/videolibrary/Serie/f5.strm')
+        # and the other way round: files deleted here are not deleted on GitHub
+        gh2 = FakeGH()
+        c, d = Device(gh2, 'C', tmp), Device(gh2, 'D', tmp)
+        for i in range(120):
+            c.write('addon_data/plugin.video.s4me/videolibrary/Serie/f%d.strm' % i, 'x%d' % i)
+        c.sync()
+        shutil.rmtree(os.path.join(c.root, 'addon_data'))
+        try:
+            c.sync()
+            raise AssertionError('mass deletion on GitHub was not refused')
+        except sync.Refused:
+            pass
+        assert len([p for p in gh2.commits[gh2.head_sha] if '/f' in p]) == 120
+        # a small deletion still goes through
+        for i in range(3):
+            d.write('addon_data/plugin.video.s4me/videolibrary/Serie/g%d.strm' % i, 'y')
+        d.sync()
+        os.remove(os.path.join(d.root, 'addon_data/plugin.video.s4me/videolibrary/Serie/g0.strm'))
+        d.sync()
+        assert 'profile/addon_data/plugin.video.s4me/videolibrary/Serie/g0.strm' not in gh2.commits[gh2.head_sha]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    # 3. the token is not forwarded to another host on a redirect
+    h = _SameHostRedirect()
+    req = urllib.request.Request('https://api.github.com/x', headers={'Authorization': 'Bearer secret'})
+    same = h.redirect_request(req, None, 302, 'Found', {}, 'https://api.github.com/y')
+    other = h.redirect_request(req, None, 302, 'Found', {}, 'https://evil.example/z')
+    assert same.get_header('Authorization') == 'Bearer secret'
+    assert other.get_header('Authorization') is None
+
+    # 4. repository / branch names are validated
+    for repo in ('a', 'a/b/c', 'a/b?x=1', '../b', 'a b/c'):
+        try:
+            GitHub(repo, 't')
+            raise AssertionError(repo)
+        except GitHubError:
+            pass
+    try:
+        GitHub('a/b', 't', branch='x/../y')
+        raise AssertionError('branch')
+    except GitHubError:
+        pass
+
+    # 5. unpickling accepts data, refuses code
+    import types
+    for m in ('xbmc', 'xbmcvfs'):
+        sys.modules.setdefault(m, types.ModuleType(m))
+    from synkodilib.kodiglue import plain_loads
+
+    class Evil(object):
+        def __reduce__(self):
+            return (os.getcwd, ())
+    assert plain_loads(pickle.dumps({'1': 12.5, '2': {'1x01': 30}})) == {'1': 12.5, '2': {'1x01': 30}}
+    try:
+        plain_loads(pickle.dumps(Evil()))
+        raise AssertionError('pickle with a function was accepted')
+    except pickle.UnpicklingError:
+        pass
+    print('security checks ok')
+
+
 if __name__ == '__main__':
     test_github_bulk()
+    test_security()
     main()
