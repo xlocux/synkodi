@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler
 
 PORT = 8765
 S4ME = 'plugin://plugin.video.s4me/?'
+HIT = 'synkodi_remote_seen'     # home-window property: the QR screen (another script) watches it
 INPUTS = {'up': 'Input.Up', 'down': 'Input.Down', 'left': 'Input.Left', 'right': 'Input.Right',
           'select': 'Input.Select', 'back': 'Input.Back', 'home': 'Input.Home', 'menu': 'Input.ContextMenu'}
 PLAYER = {'playpause': ('Player.PlayPause', {}), 'stop': ('Player.Stop', {}),
@@ -232,6 +233,7 @@ class Remote(object):
                 r = self._route()
                 try:
                     if r == '':
+                        xbmcgui.Window(10000).setProperty(HIT, str(time.time()))
                         self._send(200, page, 'text/html')
                     elif r == 'channels':
                         self._send(200, json.dumps(sorted(c['label'] for c in channels())).encode('utf-8'))
@@ -275,9 +277,12 @@ def show_qr():
     solid_png(bg)
     win = _Window(png, url, bg, translate(a.getAddonInfo('icon')))
     win.show()
-    mon, end = xbmc.Monitor(), time.time() + 300
+    mon, start = xbmc.Monitor(), time.time()
+    end = start + 300
     try:
-        while not win.cancelled and time.time() < end and not mon.waitForAbort(0.3):
+        # closes by itself once the phone has opened the page
+        while (not win.cancelled and time.time() < end and not mon.waitForAbort(0.3)
+               and float(xbmcgui.Window(10000).getProperty(HIT) or 0) < start):
             pass
     finally:
         win.close()
