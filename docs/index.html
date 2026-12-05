@@ -1,7 +1,71 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>Synkodi</title></head><body><h1>Synkodi</h1><ul>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Synkodi: Kodi, set up once and kept in sync</title>
+<meta name="description" content="Synkodi installs your Kodi add-ons in one go and keeps several Fire TV Sticks in sync: favourites, library and resume points. Plus a phone remote and a phone keyboard.">
+<link rel="icon" href="script.synkodi/icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e8eef7;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+a{color:#18b8e8}
+main{max-width:56rem;margin:auto;padding:2rem 1.2rem 4rem}
+.hero{text-align:center;padding:2.5rem 0 1.5rem}
+.hero img{width:112px;height:112px;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+h1{font-size:2.4rem;margin:.6rem 0 .2rem}.hero p{color:#8fa3bf;font-size:1.15rem;max-width:36rem;margin:.4rem auto 1.4rem}
+.btn{display:inline-block;margin:.25rem;padding:.8rem 1.4rem;border-radius:12px;font-weight:600;text-decoration:none;color:#06222d;background:#18b8e8}
+.btn.alt{color:#e8eef7;background:#22304a}
+h2{margin:2.6rem 0 1rem;font-size:1.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:1rem}
+.card{background:#131c2e;border:1px solid #22304a;border-radius:16px;padding:1.1rem}
+.card h3{margin:.1rem 0 .4rem;font-size:1.05rem}.card p{margin:0;color:#a9b9d0;font-size:.95rem}
+ol{padding-left:1.2rem}li{margin:.5rem 0}
+code{background:#131c2e;border:1px solid #22304a;border-radius:6px;padding:.1em .4em;font-size:.92em}
+.note{color:#8fa3bf;font-size:.9rem}
+footer{margin-top:3rem;padding-top:1.2rem;border-top:1px solid #22304a;color:#8fa3bf;font-size:.9rem;text-align:center}
+.files{columns:2;color:#8fa3bf;font-size:.9rem}
+</style></head><body><main>
+<div class="hero">
+<img src="script.synkodi/icon.png" alt="Synkodi logo">
+<h1>Synkodi</h1>
+<p>Install your Kodi add-ons in one go, and keep every Fire TV Stick in sync: favourites, library and where you stopped watching.</p>
+<a class="btn" href="#install">Install in 4 steps</a> <a class="btn alt" href="https://github.com/xlocux/synkodi">Source on GitHub</a>
+</div>
+
+<h2>What you get</h2>
+<div class="grid">
+<div class="card"><h3>One-step install</h3><p>One repository installs Stream4Me, World Live TV Helper and AutoCompletion together, with their dependencies.</p></div>
+<div class="card"><h3>Resume anywhere</h3><p>Stop a film or an episode on one Fire TV and carry on from the same point on the other, a few seconds after you stop.</p></div>
+<div class="card"><h3>Favourites and library</h3><p>Favourites, the Stream4Me library and add-on settings follow you across devices, merged safely: nothing is lost when two devices change.</p></div>
+<div class="card"><h3>Phone remote</h3><p>Scan a QR code once: resume what you were watching, search, browse new films and series, open a live channel or an add-on, control volume and playback.</p></div>
+<div class="card"><h3>Type on your phone</h3><p>When Kodi's keyboard opens, scan the QR code and type on your phone. Your recent Stream4Me searches are one tap away.</p></div>
+<div class="card"><h3>Light on the stick</h3><p>No polling and no heavy database: a sync that finds nothing new costs one request. A built-in clean-up replaces extra maintenance add-ons.</p></div>
+</div>
+
+<h2 id="install">Install</h2>
+<ol>
+<li>In Kodi: <b>Settings &rarr; System &rarr; Add-ons &rarr; Unknown sources: ON</b>.</li>
+<li><b>Settings &rarr; File manager &rarr; Add source</b>, enter <code>https://xlocux.github.io/synkodi/</code> and name it <code>synkodi</code>.</li>
+<li><b>Add-ons &rarr; Install from zip file &rarr; synkodi &rarr; <code>repository.synkodi-1.0.4.zip</code></b>.</li>
+<li><b>Install from repository &rarr; Synkodi Repository &rarr; Program add-ons &rarr; Synkodi &rarr; Install</b>, then confirm the list of add-ons.</li>
+</ol>
+<p class="note">Tested with Kodi 21.3 on Fire TV Stick. To sync several devices you need a private GitHub repository and a fine-grained token limited to it; the token is stored privately on the device and is never synced. The setup takes a QR code and your phone, no typing with the remote.</p>
+
+<h2>Privacy and safety</h2>
+<div class="grid">
+<div class="card"><h3>Your data stays yours</h3><p>Sync goes through a private repository that only you own. There is no Synkodi server and no tracking.</p></div>
+<div class="card"><h3>Guard rails</h3><p>Only a fixed list of folders can be written, and a sync that would delete too much is refused and reported.</p></div>
+<div class="card"><h3>Local only</h3><p>The phone pages work over your home network, behind a long random address, and only while you switch them on.</p></div>
+</div>
+
+<h2>Files</h2>
+<p class="note">For Kodi's file manager and manual downloads:</p>
+<ul class="files">
 <li><a href="repository.synkodi-1.0.4.zip">repository.synkodi-1.0.4.zip</a></li>
 <li><a href="repository.synkodi/">repository.synkodi/</a></li>
 <li><a href="script.synkodi/">script.synkodi/</a></li>
 <li><a href="plugin.video.s4me/">plugin.video.s4me/</a></li>
-</ul></body></html>
+</ul>
+
+<footer>Synkodi is a personal project and does not host or provide any content. It is not affiliated with Kodi, Stream4Me or World Live TV.<br>
+Made by <a href="https://locu.uk">locu.uk</a> &middot; <a href="https://github.com/xlocux/synkodi">GitHub</a></footer>
+</main></body></html>

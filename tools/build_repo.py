@@ -88,6 +88,14 @@ def index_html(title, links):
             '<body><h1>%s</h1><ul>\n%s\n</ul></body></html>\n' % (title, title, items)).encode()
 
 
+def home_html(links):
+    """The public page: tools/site.html with the file links (Kodi's file manager reads them too)."""
+    page = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'site.html'), encoding='utf-8').read()
+    zipname = next(l for l in links if l.endswith('.zip'))
+    items = '\n'.join('<li><a href="%s">%s</a></li>' % (l, l) for l in links)
+    return page.replace('@@ZIP@@', '<code>%s</code>' % zipname).replace('@@LINKS@@', items).encode('utf-8')
+
+
 def refresh_vendor():
     """Download the latest official Stream4Me installer; fall back to the copy in vendor/."""
     try:
@@ -141,7 +149,7 @@ def main():
     ET.fromstring(addons)  # check that it is valid XML
     write(os.path.join(OUT, 'addons.xml'), addons)
     write(os.path.join(OUT, 'addons.xml.md5'), md5(addons).encode())
-    write(os.path.join(OUT, 'index.html'), index_html('Synkodi', root_links))
+    write(os.path.join(OUT, 'index.html'), home_html(root_links))
     write(os.path.join(OUT, '.nojekyll'), b'')
     print('Repository generated in docs/')
 
