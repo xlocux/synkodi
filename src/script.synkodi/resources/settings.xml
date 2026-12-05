@@ -57,6 +57,19 @@
 					<level>0</level>
 					<control type="button" format="action"><data>RunScript(script.synkodi,pair)</data></control>
 				</setting>
+				<setting id="phone_keyboard" type="boolean" label="32025">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"></control>
+				</setting>
+				<setting id="clean_action" type="action" label="32026">
+					<level>0</level>
+					<control type="button" format="action"><data>RunScript(script.synkodi,clean)</data></control>
+				</setting>
+				<setting id="quitfav_action" type="action" label="32027">
+					<level>0</level>
+					<control type="button" format="action"><data>RunScript(script.synkodi,quitfav)</data></control>
+				</setting>
 				<setting id="uninstall_action" type="action" label="32024">
 					<level>0</level>
 					<control type="button" format="action"><data>RunScript(script.synkodi,uninstall)</data></control>

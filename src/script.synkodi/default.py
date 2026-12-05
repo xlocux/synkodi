@@ -37,6 +37,22 @@ def do_uninstall():
     uninstall.run()
 
 
+def do_clean():
+    from synkodilib import clean
+    clean.run()
+
+
+def do_quit():
+    xbmc.executebuiltin('Quit')
+
+
+def quit_favourite():
+    """Put 'Quit Kodi' among the favourites, so a skin can show it in its main menu."""
+    from synkodilib.kodiglue import rpc
+    rpc('Favourites.AddFavourite', {'title': 'Quit Kodi', 'type': 'script', 'path': 'script.synkodi,quit'})
+    xbmcgui.Dialog().notification('Synkodi', 'Added "Quit Kodi" to the favourites', xbmcgui.NOTIFICATION_INFO, 4000)
+
+
 def status():
     labels = []
     for addon_id, name in ADDONS:
@@ -60,11 +76,14 @@ MENU = [
     ('Receive only (new device)', receive_only),
     ('Add-on status / reinstall', status),
     ('Enter GitHub token from phone (QR code)', do_pair),
+    ('Clean up (cache, temp files)', do_clean),
+    ('Quit Kodi', do_quit),
     ('Configure (GitHub)', configure),
     ('Uninstall Synkodi...', do_uninstall),
 ]
 
-ACTIONS = {'pair': do_pair, 'uninstall': do_uninstall}
+ACTIONS = {'pair': do_pair, 'uninstall': do_uninstall, 'clean': do_clean, 'quit': do_quit,
+           'quitfav': quit_favourite}
 sel = -1
 if len(sys.argv) > 1 and sys.argv[1] in ACTIONS:
     MENU = [('', ACTIONS[sys.argv[1]])]

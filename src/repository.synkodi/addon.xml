@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.3" provider-name="xlocux">
+<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.4" provider-name="xlocux">
 	<extension point="xbmc.addon.repository" name="Synkodi Repository">
 		<!-- Repo Synkodi: meta-addon + mirror dell'installer Stream4Me -->
 		<dir>
@@ -15,19 +15,12 @@
 			<datadir zip="true">https://WorldLiveTV.github.io/repo/</datadir>
 			<hashes>true</hashes>
 		</dir>
-		<!-- Repo di peno64: EZ Maintenance+ (letto direttamente dalla fonte) -->
-		<dir>
-			<info compressed="false">https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/addons.xml</info>
-			<checksum>https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/addons.xml.md5</checksum>
-			<datadir zip="true">https://raw.githubusercontent.com/peno64/repository.peno64/master/repo/zips/</datadir>
-			<hashes>false</hashes>
-		</dir>
 	</extension>
 	<extension point="xbmc.addon.metadata">
 		<summary lang="it_IT">Installa in un colpo solo Stream4Me e World Live TV Helper</summary>
 		<summary lang="en_GB">One-shot installer for Stream4Me and World Live TV Helper</summary>
 		<description lang="it_IT">Repository personale: contiene il pacchetto "Synkodi" che installa automaticamente Stream4Me e World Live TV Helper con tutte le dipendenze, e li tiene aggiornati.</description>
-		<description lang="en_GB">Personal repository: ships the "Synkodi" add-on, which installs Stream4Me, World Live TV Helper, EZ Maintenance+ and AutoCompletion with all their dependencies and keeps them up to date.</description>
+		<description lang="en_GB">Personal repository: ships the "Synkodi" add-on, which installs Stream4Me, World Live TV Helper and AutoCompletion with all their dependencies and keeps them up to date.</description>
 		<platform>all</platform>
 		<website>https://xlocux.github.io/synkodi/</website>
 		<source>https://github.com/xlocux/synkodi</source>

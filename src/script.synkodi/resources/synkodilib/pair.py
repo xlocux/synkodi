@@ -82,6 +82,12 @@ def solid_png(path, rgb=(0, 0, 0)):
                 + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
 
 
+def make_qr(url, png):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
+    import segno
+    segno.make(url, error='m').save(png, kind='png', scale=10, border=4)
+
+
 def local_ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
@@ -142,8 +148,6 @@ class _Server(ThreadingHTTPServer):
 
 
 def run():
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'lib'))
-    import segno
     a = app.addon()
     secret = secrets.token_urlsafe(12)
     path = '/' + secret
@@ -205,7 +209,7 @@ def run():
     os.makedirs(folder, exist_ok=True)
     png = os.path.join(folder, 'pair.png')
     bg = os.path.join(folder, 'pair_bg.png')
-    segno.make(url, error='m').save(png, kind='png', scale=10, border=4)
+    make_qr(url, png)
     solid_png(bg)
 
     win = _Window(png, url, bg)

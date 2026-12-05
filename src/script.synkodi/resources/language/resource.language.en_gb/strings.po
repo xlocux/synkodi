@@ -1,16 +1,11 @@
 # Synkodi strings
 msgid ""
 msgstr ""
-"Project-Id-Version: script.synkodi
-"
-"Language: en_GB
-"
-"MIME-Version: 1.0
-"
-"Content-Type: text/plain; charset=UTF-8
-"
-"Content-Transfer-Encoding: 8bit
-"
+"Project-Id-Version: script.synkodi\n"
+"Language: en_GB\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
 
 msgctxt "#32000"
 msgid "GitHub sync"
@@ -67,3 +62,15 @@ msgstr "Enter GitHub token from phone (QR code)"
 msgctxt "#32024"
 msgid "Uninstall Synkodi..."
 msgstr "Uninstall Synkodi..."
+
+msgctxt "#32025"
+msgid "Type on the on-screen keyboard from your phone (QR code)"
+msgstr "Type on the on-screen keyboard from your phone (QR code)"
+
+msgctxt "#32026"
+msgid "Clean up cache and temporary files"
+msgstr "Clean up cache and temporary files"
+
+msgctxt "#32027"
+msgid "Add \"Quit Kodi\" to the favourites"
+msgstr "Add \"Quit Kodi\" to the favourites"

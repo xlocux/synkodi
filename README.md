@@ -7,7 +7,6 @@ A personal Kodi repository that installs **everything in one go** and keeps seve
   The build always fetches the latest official installer (a daily GitHub Action rebuilds `docs/`).
 - **World Live TV Helper** (`plugin.video.wltvhelper`): live TV, EPG and logos. Not copied here: the repository points
   straight at the official WorldLiveTV repo, so updates come from the source.
-- **EZ Maintenance+** (`script.ezmaintenanceplus`): also read directly from the peno64 repository.
 - **AutoCompletion** (`plugin.program.autocompletion`): search suggestions for the on-screen keyboard, from the official Kodi repo.
 - Dependencies (`script.module.requests`, `inputstreamhelper`, `routing`, ...) come from the official Kodi repo.
 - **Config sync** between Firesticks through a private GitHub repo (see below).
@@ -20,7 +19,7 @@ Tested with Kodi 21.3 on Fire TV Stick (Python 3); structure is compatible with 
 2. **Settings -> File manager -> Add source -> `<None>`**, enter `https://xlocux.github.io/synkodi/`, name it `synkodi`.
 3. **Add-ons -> Install from zip file -> synkodi -> `repository.synkodi-1.0.2.zip`**.
 4. **Add-ons -> Install from repository -> Synkodi Repository -> Program add-ons -> Synkodi -> Install**.
-   Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, EZ Maintenance+, AutoCompletion, dependencies): confirm with OK.
+   Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, AutoCompletion, dependencies): confirm with OK.
 5. About 15 seconds later the initial Stream4Me setup starts.
 
 Synkodi is a *program* add-on: find it under **Add-ons -> Program add-ons**. From there you can sync, check add-on status and open the settings.
@@ -59,11 +58,20 @@ Safety and resource limits (all local, the remote manifest cannot lift them):
 Restart Kodi after receiving add-on settings. To change what is synced edit `synkodi.json` in the config repo
 (example in `config-repo-template/`).
 
+## Optional tools
+
+Under **Synkodi -> Tools** (add-on settings) and in the Synkodi menu:
+
+- **Clean up**: deletes Kodi's temp files, downloaded add-on packages and scraper caches (replaces EZ Maintenance+; library, settings and add-ons are untouched, logs are kept).
+- **Type on the keyboard from your phone** (off by default): while Kodi's on-screen keyboard is open, a small QR code appears on it. Scan it, type on the phone, and the text appears in the keyboard (Enter sends OK). Same rules as the token page: plain HTTP on the local network, one-time random address, the server runs only while the keyboard is open. Checks the keyboard once a second while enabled.
+- **Quit Kodi**: closes Kodi from the menu. *Add "Quit Kodi" to the favourites* (Tools) lets a skin show it in its main menu.
+- The metadata scrapers need their cache folder `special://temp/scrapers/<id>`, which Kodi empties at start and the scrapers cannot recreate; Synkodi keeps those folders present (without them the TMDb scan stops at 15%).
+
 ## Layout
 
 ```
-src/repository.synkodi/   repository add-on (4 sources: Synkodi, official WorldLiveTV, peno64, ...)
-src/script.synkodi/       meta add-on: depends on Stream4Me, WLTV Helper, EZ Maintenance+, AutoCompletion; sync engine
+src/repository.synkodi/   repository add-on (sources: Synkodi, official WorldLiveTV)
+src/script.synkodi/       meta add-on: depends on Stream4Me, WLTV Helper, AutoCompletion; sync engine
 vendor/S4Me-installer.zip fallback copy of the official Stream4Me installer (GPL v3)
 tools/build_repo.py       builds docs/ (addons.xml, zips, md5, index.html)
 tests/test_sync.py        sync engine tests (fake GitHub, simulated Firesticks)

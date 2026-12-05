@@ -12,11 +12,21 @@ import time
 import xbmc
 import xbmcvfs
 
-# The TMDb scrapers create their cache folder with a non-recursive mkdir, and Kodi empties
-# special://temp around start-up: without this parent folder every scan fails (stuck at 15%).
-# Created first, before the slower imports, and re-created in the loop (a stat every 5 s).
-SCRAPERS = xbmcvfs.translatePath('special://temp/scrapers')
-os.makedirs(SCRAPERS, exist_ok=True)
+# The metadata scrapers (TMDb...) create their cache folder temp/scrapers/<id> with a non-recursive
+# mkdir that fails here, and Kodi empties temp at start-up: without these folders every library
+# scan stops at 15%. Created first (the scan starts at boot) and re-created in the loop (a stat each).
+SCRAPER_DIRS = [os.path.join(xbmcvfs.translatePath('special://temp/scrapers'), n)
+                for base in ('special://home/addons', 'special://xbmc/addons')
+                for n in (os.listdir(xbmcvfs.translatePath(base)) if os.path.isdir(xbmcvfs.translatePath(base)) else [])
+                if n.startswith('metadata.')]
+
+
+def keep_scraper_dirs():
+    for d in SCRAPER_DIRS:
+        os.makedirs(d, exist_ok=True)
+
+
+keep_scraper_dirs()
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources'))
 
@@ -46,6 +56,21 @@ def mode():
     return sync.MODE_PULL if app.addon().getSettingBool('auto_pull_only') else sync.MODE_BOTH
 
 
+def phone_keyboard(session, wanted):
+    """Show the QR code while Kodi's keyboard is open, remove it when it closes (or the option is off)."""
+    is_open = wanted and xbmc.getCondVisibility('Window.IsActive(virtualkeyboard)')
+    if is_open and session is None:
+        try:
+            from synkodilib import phonekb
+            return phonekb.Session()
+        except Exception as e:
+            xbmc.log('[Synkodi] phone keyboard: %s' % e, xbmc.LOGWARNING)
+    elif session is not None and not is_open:
+        session.close()
+        return None
+    return session
+
+
 def enabled():
     return app.addon().getSettingBool('auto_sync') and app.configured()
 
@@ -57,9 +82,15 @@ if not monitor.waitForAbort(15):
     watcher = Watcher()
     next_full = 0
     next_lite = 0
+    keyboard = None         # phone-keyboard session while Kodi's keyboard is open (optional tool)
+    phone_kb, kb_checked = False, 0
     while not monitor.abortRequested():
-        os.makedirs(SCRAPERS, exist_ok=True)
+        keep_scraper_dirs()
         now = time.time()
+        if now - kb_checked > 30:
+            kb_checked, phone_kb = now, app.addon().getSettingBool('phone_keyboard')
+        if phone_kb or keyboard:
+            keyboard = phone_keyboard(keyboard, phone_kb)
         full = now >= next_full
         lite = bool(watcher.due and now >= watcher.due) or (now >= next_lite and not watcher.isPlaying())
         if (full or lite) and not enabled():
@@ -74,5 +105,5 @@ if not monitor.waitForAbort(15):
             watcher.due = 0
             app.run_sync(mode(), quiet=True, lite=True)
             next_lite = time.time() + LITE_EVERY
-        if monitor.waitForAbort(5):
+        if monitor.waitForAbort(1 if phone_kb else 5):
             break

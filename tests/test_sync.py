@@ -433,6 +433,21 @@ def test_security():
         assert seen and len(gh.blobs) > 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    # 9. clean-up keeps the logs and the scrapers folder (the TMDb scrapers need it), removes the rest
+    for m in ('xbmcgui',):
+        sys.modules.setdefault(m, types.ModuleType(m))
+    sys.modules['xbmcvfs'].translatePath = lambda p: p
+    from synkodilib import clean
+    tmp = tempfile.mkdtemp()
+    try:
+        open(os.path.join(tmp, 'kodi.log'), 'w').write('log')
+        open(os.path.join(tmp, 'x.tmp'), 'w').write('1234')
+        os.makedirs(os.path.join(tmp, 'scrapers', 'tmdb'))
+        open(os.path.join(tmp, 'scrapers', 'tmdb', '1.pickle'), 'w').write('12')
+        assert clean.wipe(tmp) == 6
+        assert sorted(os.listdir(tmp)) == ['kodi.log', 'scrapers'] and os.listdir(os.path.join(tmp, 'scrapers')) == ['tmdb'] and os.listdir(os.path.join(tmp, 'scrapers', 'tmdb')) == []
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     print('security checks ok')
 
 
