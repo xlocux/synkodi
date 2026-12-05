@@ -6,6 +6,7 @@ behind a one-time random address; every letter typed is sent to the keyboard wit
 The server lives only as long as the keyboard stays open. Plain HTTP on the local network.
 """
 import hmac
+import html
 import json
 import os
 import secrets
@@ -21,6 +22,27 @@ from . import app
 from .pair import _Server, _logo_uri, local_ip, make_qr
 
 KEYBOARD = 10103        # WINDOW_DIALOG_KEYBOARD
+KEEP = 12
+# Stream4Me keeps every search it runs here ("Saved searches"): entries are dicts or "text{}..." strings
+S4ME_SEARCHES = 'special://profile/addon_data/plugin.video.s4me/settings_channels/search_data.json'
+
+
+def recent():
+    """The latest searches saved by Stream4Me, newest first (empty if there are none)."""
+    try:
+        with open(translate(S4ME_SEARCHES), encoding='utf-8') as f:
+            items = json.load(f)['settings']['saved_searches_list']
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    out = []
+    for it in items:
+        text = (it.get('text') or it.get('title') or '') if isinstance(it, dict) else str(it).split('{}')[0]
+        text = text.strip()
+        if text and text.lower() not in [t.lower() for t in out]:
+            out.append(text)
+    return out[:KEEP]
+
+
 PAGE = """<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><meta name=color-scheme content=dark>
 <title>Synkodi keyboard</title>
@@ -28,13 +50,14 @@ PAGE = """<!doctype html><html lang=en><meta charset=utf-8>
 background:#0b1220;color:#e8eef7;font-family:system-ui,sans-serif}.c{width:100%;max-width:26em;margin:1em;padding:1.4em;
 background:#131c2e;border:1px solid #22304a;border-radius:18px;text-align:center}img{width:72px;height:72px;border-radius:16px}
 input{width:100%;margin:1em 0;padding:.8em;font-size:1.2em;color:#e8eef7;background:#0b1220;border:1px solid #2b3c5c;border-radius:10px}
+button.chip{width:auto;margin:.2em;padding:.45em .8em;font-size:.95em;font-weight:400;color:#e8eef7;background:#22304a;border-radius:999px}
 button{width:100%;padding:.9em;font-size:1.1em;font-weight:600;color:#06222d;background:#18b8e8;border:0;border-radius:10px}</style>
 <body><div class=c><img src="@@LOGO@@" alt=""><h2>Type on the TV</h2>
 <input id=t autofocus autocomplete=off autocapitalize=off spellcheck=false maxlength=200>
-<button id=ok>OK</button></div>
+<button id=ok>OK</button><div id=h>@@HIST@@</div></div>
 <script>var t=document.getElementById('t');function send(d){fetch(location.href,{method:'POST',
 headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'text='+encodeURIComponent(t.value)+(d?'&done=1':'')})}
-t.oninput=function(){send(0)};t.onkeydown=function(e){if(e.key=='Enter')send(1)};document.getElementById('ok').onclick=function(){send(1)}</script></html>"""
+document.getElementById('h').onclick=function(e){var b=e.target.closest('button');if(b){t.value=b.dataset.t;send(0)}};t.oninput=function(){send(0)};t.onkeydown=function(e){if(e.key=='Enter')send(1)};document.getElementById('ok').onclick=function(){send(1)}</script></html>"""
 
 
 class Session(object):
@@ -43,7 +66,9 @@ class Session(object):
     def __init__(self):
         a = app.addon()
         secret = '/' + secrets.token_urlsafe(9)
-        page = PAGE.replace('@@LOGO@@', _logo_uri(a)).encode('utf-8')
+        chips = ''.join('<button type=button class=chip data-t="%s">%s</button>'
+                        % (html.escape(t, quote=True), html.escape(t)) for t in recent())
+        page = PAGE.replace('@@LOGO@@', _logo_uri(a)).replace('@@HIST@@', chips).encode('utf-8')
 
         class H(BaseHTTPRequestHandler):
             timeout = 10
@@ -90,9 +115,10 @@ class Session(object):
         self.win = xbmcgui.Window(KEYBOARD)
         self.controls = [
             # the keyboard window is 1920x1080; this is the free strip left of the keys (1, q, a, z)
-            xbmcgui.ControlLabel(30, 640, 280, 60, 'Type on your[CR]phone', font='font12', alignment=2,
+            xbmcgui.ControlLabel(30, 650, 280, 35, 'Type on your phone', font='font12', alignment=2,
                                  textColor='0xFFFFFFFF'),
-            xbmcgui.ControlImage(60, 710, 220, 220, self.png)]
+            xbmcgui.ControlImage(75, 695, 190, 190, self.png),
+            xbmcgui.ControlImage(120, 892, 100, 100, translate(a.getAddonInfo('icon')))]    # logo below the code
         self.win.addControls(self.controls)
 
     def close(self):

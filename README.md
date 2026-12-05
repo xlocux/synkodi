@@ -63,7 +63,7 @@ Restart Kodi after receiving add-on settings. To change what is synced edit `syn
 Under **Synkodi -> Tools** (add-on settings) and in the Synkodi menu:
 
 - **Clean up**: deletes Kodi's temp files, downloaded add-on packages and scraper caches (replaces EZ Maintenance+; library, settings and add-ons are untouched, logs are kept).
-- **Type on the keyboard from your phone** (off by default): while Kodi's on-screen keyboard is open, a small QR code appears on it. Scan it, type on the phone, and the text appears in the keyboard (Enter sends OK). Same rules as the token page: plain HTTP on the local network, one-time random address, the server runs only while the keyboard is open. Checks the keyboard once a second while enabled.
+- **Type on the keyboard from your phone** (off by default): while Kodi's on-screen keyboard is open, a small QR code appears on it. Scan it, type on the phone, and the text appears in the keyboard (Enter sends OK). Stream4Me's saved searches (its search history, whoever typed them) show up under the field as tap-to-fill buttons. Same rules as the token page: plain HTTP on the local network, one-time random address, the server runs only while the keyboard is open. Checks the keyboard once a second while enabled.
 - **Quit Kodi**: closes Kodi from the menu. *Add "Quit Kodi" to the favourites* (Tools) lets a skin show it in its main menu.
 - The metadata scrapers need their cache folder `special://temp/scrapers/<id>`, which Kodi empties at start and the scrapers cannot recreate; Synkodi keeps those folders present (without them the TMDb scan stops at 15%).
 

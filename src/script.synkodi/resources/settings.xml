@@ -78,6 +78,10 @@
 		</category>
 		<category id="general" label="32020">
 			<group id="1">
+				<setting id="credit" type="action" label="32028">
+					<level>0</level>
+					<control type="button" format="action"><data>Notification("Synkodi","locu.uk",3000)</data></control>
+				</setting>
 				<setting id="setup_done" type="boolean" label="32021">
 					<level>0</level>
 					<default>false</default>

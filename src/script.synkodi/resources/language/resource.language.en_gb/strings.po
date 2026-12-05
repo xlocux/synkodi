@@ -74,3 +74,7 @@ msgstr "Clean up cache and temporary files"
 msgctxt "#32027"
 msgid "Add \"Quit Kodi\" to the favourites"
 msgstr "Add \"Quit Kodi\" to the favourites"
+
+msgctxt "#32028"
+msgid "locu.uk"
+msgstr "locu.uk"

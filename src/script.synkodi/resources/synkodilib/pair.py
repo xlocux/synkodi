@@ -100,12 +100,13 @@ def local_ip():
 
 
 class _Window(xbmcgui.WindowDialog):
-    def __init__(self, png, url, bg):
+    def __init__(self, png, url, bg, logo):
         super().__init__()
         self.addControl(xbmcgui.ControlImage(0, 0, 1280, 720, bg))
         self.addControl(xbmcgui.ControlLabel(40, 20, 1200, 60, 'Scan with your phone (same Wi-Fi)',
                                              font='font30', textColor='0xFFFFFFFF', alignment=2))
-        self.addControl(xbmcgui.ControlImage(440, 100, 400, 400, png))
+        self.addControl(xbmcgui.ControlImage(480, 90, 320, 320, png))
+        self.addControl(xbmcgui.ControlImage(590, 418, 100, 100, logo))      # the Synkodi icon, below the code
         self.addControl(xbmcgui.ControlLabel(40, 530, 1200, 60, url, font='font14', alignment=2,
                                              textColor='0xFFFFFFFF'))
         self.addControl(xbmcgui.ControlLabel(40, 620, 1200, 60, 'Back to cancel', font='font13', alignment=2,
@@ -212,7 +213,7 @@ def run():
     make_qr(url, png)
     solid_png(bg)
 
-    win = _Window(png, url, bg)
+    win = _Window(png, url, bg, translate(a.getAddonInfo('icon')))
     win.show()
     end = time.time() + TIMEOUT
     mon = xbmc.Monitor()

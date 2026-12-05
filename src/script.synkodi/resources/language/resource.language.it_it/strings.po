@@ -74,3 +74,7 @@ msgstr "Pulisci cache e file temporanei"
 msgctxt "#32027"
 msgid "Aggiungi \"Esci da Kodi\" ai preferiti"
 msgstr "Aggiungi \"Esci da Kodi\" ai preferiti"
+
+msgctxt "#32028"
+msgid "locu.uk"
+msgstr "locu.uk"

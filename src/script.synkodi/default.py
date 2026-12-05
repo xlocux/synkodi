@@ -23,8 +23,16 @@ def receive_only():
 
 
 def configure():
-    from synkodilib import app
-    app.addon().openSettings()
+    """Open the settings on the "General" tab (the third one; the dialog starts on the first)."""
+    xbmc.executebuiltin('Addon.OpenSettings(script.synkodi)')
+    mon = xbmc.Monitor()
+    for _ in range(40):         # up to ~10 s: the Fire TV is slow
+        if xbmc.getCondVisibility('Window.IsActive(addonsettings)'):
+            break
+        if mon.waitForAbort(0.25):
+            return
+    xbmc.sleep(300)
+    xbmc.executebuiltin('SetFocus(-98)')    # category controls are -100, -99, -98 ...
 
 
 def do_pair():
@@ -78,7 +86,7 @@ MENU = [
     ('Enter GitHub token from phone (QR code)', do_pair),
     ('Clean up (cache, temp files)', do_clean),
     ('Quit Kodi', do_quit),
-    ('Configure (GitHub)', configure),
+    ('Configure', configure),
     ('Uninstall Synkodi...', do_uninstall),
 ]
 
