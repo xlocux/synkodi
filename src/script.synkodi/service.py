@@ -58,6 +58,13 @@ class Watcher(xbmc.Player):
     def _stopped(self):
         self.due = time.time() + AFTER_PLAYBACK
 
+    def onAVStarted(self):
+        try:
+            from synkodilib import lastplayed
+            lastplayed.record()
+        except Exception as e:
+            xbmc.log('[Synkodi] last played: %s' % e, xbmc.LOGWARNING)
+
     def onPlayBackStopped(self):
         self._stopped()
 

@@ -19,7 +19,7 @@ import xbmc
 import xbmcgui
 from xbmcvfs import translatePath as translate
 
-from . import app, vault
+from . import app, lastplayed, vault
 from .kodiglue import S4ME_DB, plain_loads, rpc as _rpc
 from .pair import _Server, _Window, _logo_uri, local_ip, make_qr, solid_png
 from http.server import BaseHTTPRequestHandler
@@ -189,7 +189,8 @@ def watching(limit=6):
             done.append((str(k), plain_loads(bytes(v))))
         except Exception:
             pass
-    return pick(done, library(), limit)
+    seen = [dict(i, mins=0) for i in lastplayed.recent()]      # what the phone/TV started, newest first
+    return (seen + pick(done, library(), limit))[:limit]
 
 
 def state():
