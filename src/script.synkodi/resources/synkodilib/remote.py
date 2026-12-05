@@ -18,13 +18,19 @@ import xbmcgui
 from xbmcvfs import translatePath as translate
 
 from . import app, vault
-from .kodiglue import rpc
+from .kodiglue import rpc as _rpc
 from .pair import _Server, _Window, _logo_uri, local_ip, make_qr, solid_png
 from http.server import BaseHTTPRequestHandler
 
 PORT = 8765
 S4ME = 'plugin://plugin.video.s4me/?'
 HIT = 'synkodi_remote_seen'     # home-window property: the QR screen (another script) watches it
+
+
+def rpc(method, **params):
+    return _rpc(method, params or None)
+
+
 INPUTS = {'up': 'Input.Up', 'down': 'Input.Down', 'left': 'Input.Left', 'right': 'Input.Right',
           'select': 'Input.Select', 'back': 'Input.Back', 'home': 'Input.Home', 'menu': 'Input.ContextMenu'}
 PLAYER = {'playpause': ('Player.PlayPause', {}), 'stop': ('Player.Stop', {}),
@@ -46,6 +52,7 @@ h1 small{margin-left:auto;color:#8fa3bf;font-weight:400}
 .now{font-size:1.05em;min-height:1.4em}.bar{height:5px;background:#22304a;border-radius:3px;margin:.6em 0}.bar i{display:block;height:100%;background:#18b8e8;border-radius:3px}
 .row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
 button{padding:.9em .4em;font-size:1em;color:#e8eef7;background:#22304a;border:0;border-radius:12px}
+select{flex:2;min-width:0;padding:.8em;font-size:1em;color:#e8eef7;background:#0b1220;border:1px solid #2b3c5c;border-radius:12px}
 input{flex:2;min-width:0;padding:.8em;font-size:1em;color:#e8eef7;background:#0b1220;border:1px solid #2b3c5c;border-radius:12px}
 button:active{background:#18b8e8;color:#06222d}.big{width:100%;padding:1.1em;font-size:1.1em;font-weight:600;color:#06222d;background:#18b8e8}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad button{padding:1em}
@@ -59,6 +66,7 @@ button:active{background:#18b8e8;color:#06222d}.big{width:100%;padding:1.1em;fon
 <button onclick="go('news',0,'tvshow')">New series</button></div></div>
 <div class=card><b>Live TV</b><div class=row><input id=ch list=chs placeholder="Channel name" autocomplete=off autocapitalize=off>
 <button onclick="go('tv',$('ch').value)">Watch</button></div><datalist id=chs></datalist></div>
+<div class=card><b>Apps</b><div class=row><select id=ap></select><button onclick="go('app',$('ap').value)">Open</button></div></div>
 <div class=card><div class=now id=now>Nothing playing</div><div class=bar><i id=bar style="width:0"></i></div>
 <div class=row><button onclick="go('rew')">&#8634; 30s</button><button onclick="go('playpause')">&#9199;</button>
 <button onclick="go('fwd')">30s &#8635;</button><button onclick="go('stop')">&#9209;</button></div>
@@ -76,6 +84,7 @@ $('dev').textContent=s.device;$('now').textContent=s.now||'Nothing playing';$('b
 $('vol').textContent=s.muted?'Unmute':'Mute ('+s.volume+')';var l=$('list');l.textContent='';
 (s.watching||[]).forEach(function(w){var b=document.createElement('button');b.textContent=w.label;var p=document.createElement('span');p.textContent=w.percent?w.percent+'%':'';b.appendChild(p);b.onclick=function(){go('play',w.id,w.kind)};l.appendChild(b)})}).catch(function(){})}
 fetch('channels').then(function(r){return r.json()}).then(function(c){c.forEach(function(n){var o=document.createElement('option');o.value=n;$('chs').appendChild(o)})}).catch(function(){});
+fetch('apps').then(function(r){return r.json()}).then(function(c){c.forEach(function(n){var o=document.createElement('option');o.value=n.id;o.textContent=n.name;$('ap').appendChild(o)})}).catch(function(){});
 load();setInterval(load,5000);document.addEventListener('visibilitychange',load)</script></html>"""
 
 
@@ -103,6 +112,15 @@ def pick_channel(channels, name):
     hits = sorted((c for c in channels if want and want in c['label'].lower()), key=lambda c: len(c['label']))
     exact = [c for c in hits if c['label'].lower() == want]
     return (exact or hits or [None])[0]
+
+
+def apps():
+    """Add-ons that can be started (video plug-ins, programs): [{'id', 'name'}], by name."""
+    out = []
+    for kind in ('xbmc.addon.video', 'xbmc.python.script'):
+        out += rpc('Addons.GetAddons', type=kind, enabled=True, properties=['name']).get('addons', [])
+    return sorted(({'id': x['addonid'], 'name': x['name']} for x in out
+                   if x['addonid'] not in ('script.synkodi',)), key=lambda x: x['name'].lower())
 
 
 def channels():
@@ -190,6 +208,10 @@ def do(body):
         if not c:
             raise ValueError('channel not found')
         rpc('Player.Open', item={'channelid': c['channelid']})
+    elif a == 'app':
+        if body.get('id') not in [x['id'] for x in apps()]:
+            raise ValueError('unknown app')
+        rpc('Addons.ExecuteAddon', addonid=body['id'])
     elif a == 'sync':
         xbmc.executebuiltin('RunScript(script.synkodi,sync)')
     elif a == 'quit':
@@ -237,6 +259,8 @@ class Remote(object):
                         self._send(200, page, 'text/html')
                     elif r == 'channels':
                         self._send(200, json.dumps(sorted(c['label'] for c in channels())).encode('utf-8'))
+                    elif r == 'apps':
+                        self._send(200, json.dumps(apps()).encode('utf-8'))
                     elif r == 'state':
                         self._send(200, json.dumps(state()).encode('utf-8'))
                     else:
