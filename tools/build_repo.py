@@ -125,6 +125,8 @@ def main():
         write(os.path.join(OUT, addon_id, name), data)
         write(os.path.join(OUT, addon_id, name + '.md5'), md5(data).encode())
         write(os.path.join(OUT, addon_id, 'index.html'), index_html(addon_id, [name]))
+        if 'icon.png' in dict(files):
+            write(os.path.join(OUT, addon_id, 'icon.png'), dict(files)['icon.png'])
         addon_xmls.append(strip_decl(xml))
         root_links.append(addon_id + '/')
         if addon_id.startswith('repository.'):

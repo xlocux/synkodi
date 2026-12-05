@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="script.synkodi" name="Synkodi" version="1.3.1" provider-name="xlocux">
+<addon id="script.synkodi" name="Synkodi" version="1.3.2" provider-name="xlocux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<!-- Installando questo addon Kodi installa automaticamente anche questi -->
@@ -15,8 +15,9 @@
 	<extension point="xbmc.service" library="service.py" start="login"/>
 	<extension point="xbmc.addon.metadata">
 		<summary lang="it_IT">Installa Stream4Me + WLTV + EZ Maintenance+ + AutoCompletion, sincronizza config/preferiti/serie via GitHub</summary>
-		<summary lang="en_GB">Installs and sets up Stream4Me + World Live TV Helper</summary>
+		<summary lang="en_GB">Installs Stream4Me + World Live TV + EZ Maintenance+ + AutoCompletion and syncs config, favourites and series through GitHub</summary>
 		<description lang="it_IT">Pacchetto unico: installandolo, Kodi scarica Stream4Me e World Live TV Helper con tutte le dipendenze. Al primo avvio lancia la configurazione iniziale di entrambi.</description>
+		<description lang="en_GB">One package: installing it makes Kodi fetch Stream4Me, World Live TV Helper, EZ Maintenance+ and AutoCompletion with all their dependencies. Then sync favourites, the Stream4Me library and resume points between your devices through a private GitHub repository. Enter the token from your phone with a QR code.</description>
 		<platform>all</platform>
 		<license>GPL-3.0-or-later</license>
 		<source>https://github.com/xlocux/synkodi</source>
