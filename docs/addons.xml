@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
-<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.0" provider-name="xlocux">
+<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.1" provider-name="xlocux">
 	<extension point="xbmc.addon.repository" name="Synkodi Repository">
 		<!-- Repo Synkodi: meta-addon + mirror dell'installer Stream4Me -->
 		<dir>
@@ -29,7 +29,7 @@
 		</assets>
 	</extension>
 </addon>
-<addon id="script.synkodi" name="Synkodi Installer" version="1.1.0" provider-name="xlocux">
+<addon id="script.synkodi" name="Synkodi Installer" version="1.1.1" provider-name="xlocux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<!-- Installando questo addon Kodi installa automaticamente anche questi -->

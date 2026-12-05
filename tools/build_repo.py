@@ -49,6 +49,7 @@ def zip_files(addon_id, files):
             info = zipfile.ZipInfo('%s/%s' % (addon_id, rel), FIXED_DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
+            info.create_system = 3  # uguale su Windows e Linux: zip identici byte per byte
             z.writestr(info, data)
     return buf.getvalue()
 

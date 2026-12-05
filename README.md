@@ -15,7 +15,7 @@ Testato come struttura per Kodi 19+ (Python 3), pensato per Kodi 22 su Firestick
 1. **Impostazioni → Sistema → Add-on → Sorgenti sconosciute: ON** (conferma l'avviso).
 2. **Impostazioni → File manager → Aggiungi sorgente → `<Nessuno>`**, scrivi
    `https://xlocux.github.io/synkodi/` e chiamala `synkodi`.
-3. **Add-on → Installa da file zip → synkodi → `repository.synkodi-1.0.0.zip`**.
+3. **Add-on → Installa da file zip → synkodi → `repository.synkodi-1.0.1.zip`**.
 4. **Add-on → Installa da repository → Synkodi Repository → Add-on programmi → Synkodi Installer → Installa**.
    Kodi mostra la lista degli addon che installerà insieme (Stream4Me, World Live TV Helper, dipendenze): conferma con OK.
 5. Dopo ~15 secondi parte la configurazione iniziale di Stream4Me. Al riavvio successivo di Kodi tutto è pronto.
