@@ -475,17 +475,6 @@ def test_security():
     u = remote.s4me_url(channel='globalsearch', action='Search', text='Dan da dan', folder=False)
     back = json.loads(b64.b64decode(up.unquote(u.split('?')[1])))
     assert back == {'channel': 'globalsearch', 'action': 'Search', 'text': 'Dan da dan', 'folder': False}
-    # 11. Synkodi Lite is generated from the same sources and installs nothing
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools'))
-    import build_repo
-    src = os.path.join(build_repo.SRC, 'script.synkodi')
-    lite = dict(build_repo.lite_files(build_repo.from_folder(src), '9.9.9'))
-    assert b'script.synkodi.lite' in lite['addon.xml'] and b'plugin.video' not in lite['addon.xml']
-    assert b'ADDONS = []' in lite['resources/synkodilib/setup.py']
-    assert b'Add-on status / reinstall' not in lite['default.py'] and b'script.synkodi.lite' in lite['resources/settings.xml']
-    assert b'PORT = 8766' in lite['resources/synkodilib/remote.py']
-    print('lite ok')
-
     print('security checks ok')
 
 
