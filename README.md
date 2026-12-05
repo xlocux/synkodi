@@ -22,6 +22,8 @@ Tested with Kodi 21.3 on Fire TV Stick (Python 3); structure is compatible with 
    Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, AutoCompletion, dependencies): confirm with OK.
 5. About 15 seconds later the initial Stream4Me setup starts.
 
+**Synkodi Lite** (`script.synkodi.lite`) is the reduced version: same sync, phone remote, phone keyboard and clean-up, but it installs nothing else and has no dependencies beyond Kodi. In step 4 pick *Synkodi Lite* instead of *Synkodi*. Install one or the other, not both. It is built from the same sources (`tools/build_repo.py`).
+
 Synkodi is a *program* add-on: find it under **Add-ons -> Program add-ons**. From there you can sync, check add-on status and open the settings.
 
 ## Syncing between Firesticks

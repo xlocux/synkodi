@@ -66,6 +66,55 @@ def from_folder(path):
     return files
 
 
+LITE_ID = 'script.synkodi.lite'
+LITE_XML = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="%s" name="Synkodi Lite" version="%s" provider-name="xlocux">
+	<requires>
+		<import addon="xbmc.python" version="3.0.0"/>
+	</requires>
+	<extension point="xbmc.python.script" library="default.py">
+		<provides>executable</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="en_GB">Sync favourites and resume points between your devices, plus a phone remote and phone keyboard</summary>
+		<description lang="en_GB">The reduced Synkodi: it installs nothing else. Sync favourites, add-on data and resume points between your devices through a private GitHub repository, enter the token from your phone with a QR code, control Kodi from your phone, type on the keyboard from your phone, and clean up temporary files.</description>
+		<platform>all</platform>
+		<license>GPL-3.0-or-later</license>
+		<source>https://github.com/xlocux/synkodi</source>
+		<assets>
+			<icon>icon.png</icon>
+		</assets>
+	</extension>
+</addon>
+"""
+LITE_SETUP = b"""# -*- coding: utf-8 -*-
+# Synkodi Lite installs nothing: no first-run setup, no add-on list.
+ADDONS = []
+
+
+def first_run_setup(force=False):
+    return
+"""
+
+
+def lite_files(files, version):
+    """The reduced add-on, made from the same sources: no dependencies, no installer."""
+    out = []
+    for rel, data in files:
+        if rel == 'addon.xml':
+            data = (LITE_XML % (LITE_ID, version)).encode('utf-8')
+        elif rel == 'resources/synkodilib/setup.py':
+            data = LITE_SETUP
+        elif rel.endswith(('.py', '.xml', '.po')):
+            text = data.decode('utf-8').replace('script.synkodi', LITE_ID)
+            if rel == 'default.py':
+                text = ''.join(l for l in text.splitlines(True) if 'Add-on status / reinstall' not in l)
+            data = text.encode('utf-8')
+        out.append((rel, data))
+    return out
+
+
 def from_vendor_zip(path):
     files = []
     with zipfile.ZipFile(path) as z:
@@ -122,6 +171,8 @@ def main():
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     packages = [from_folder(os.path.join(SRC, d)) for d in sorted(os.listdir(SRC))]
+    full = next(p for p in packages if addon_info(dict(p)['addon.xml'])[0] == 'script.synkodi')
+    packages.append(lite_files(full, addon_info(dict(full)['addon.xml'])[1]))
     packages.append(from_vendor_zip(VENDOR_S4ME))
 
     addon_xmls = []
