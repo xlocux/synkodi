@@ -16,7 +16,7 @@ Tested with Kodi 21.3 on Fire TV Stick (Python 3); structure is compatible with 
 ## Installing on a Firestick (once)
 
 1. **Settings -> System -> Add-ons -> Unknown sources: ON**.
-2. **Settings -> File manager -> Add source -> `<None>`**, enter `https://xlocux.github.io/synkodi/`, name it `synkodi`.
+2. **Settings -> File manager -> Add source -> `<None>`**, enter `https://synkodi.locu.uk/`, name it `synkodi`.
 3. **Add-ons -> Install from zip file -> synkodi -> `repository.synkodi-1.0.2.zip`**.
 4. **Add-ons -> Install from repository -> Synkodi Repository -> Program add-ons -> Synkodi -> Install**.
    Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, AutoCompletion, dependencies): confirm with OK.
@@ -76,7 +76,7 @@ src/script.synkodi/       meta add-on: depends on Stream4Me, WLTV Helper, AutoCo
 vendor/S4Me-installer.zip fallback copy of the official Stream4Me installer (GPL v3)
 tools/build_repo.py       builds docs/ (addons.xml, zips, md5, index.html)
 tests/test_sync.py        sync engine tests (fake GitHub, simulated Firesticks)
-docs/                     what GitHub Pages serves (https://xlocux.github.io/synkodi/)
+docs/                     what GitHub Pages serves (https://synkodi.locu.uk/)
 .github/workflows/        daily rebuild with the latest Stream4Me installer
 ```
 

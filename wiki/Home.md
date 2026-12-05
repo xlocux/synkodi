@@ -8,6 +8,6 @@ Kodi add-ons installed in one go, and kept in sync across your Fire TV Sticks.
 - [Phone keyboard](Phone-keyboard)
 - [Troubleshooting](Troubleshooting)
 
-![Menu](https://xlocux.github.io/synkodi/img/menu.jpg)
+![Menu](https://synkodi.locu.uk/img/menu.jpg)
 
-![Keyboard](https://xlocux.github.io/synkodi/img/keyboard.jpg)
+![Keyboard](https://synkodi.locu.uk/img/keyboard.jpg)
