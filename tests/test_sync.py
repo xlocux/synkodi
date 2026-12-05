@@ -453,9 +453,20 @@ def test_security():
     sys.modules['xbmcgui'].Window = object
     sys.modules['xbmcaddon'] = sys.modules.get('xbmcaddon') or types.ModuleType('xbmcaddon')
     from synkodilib import remote
-    items = [{'lastplayed': '2026-12-01 10:00:00'}, {'lastplayed': '2026-12-04 21:30:00'}]
-    assert remote.newest_first(items)[0]['lastplayed'].startswith('2026-12-04')
-    assert remote._percent({'position': 300, 'total': 1200}) == 25 and remote._percent(None) == 0
+    root = tempfile.mkdtemp()
+    try:
+        for sub, name, nfo, files in (('Serie TV', 'Show [tt1]', 'tvshow.nfo', ['1x05.strm']), ('Film', 'Movie [tt2]', 'Movie [tt2].nfo', ['Movie.strm'])):
+            d = os.path.join(root, sub, name)
+            os.makedirs(d)
+            open(os.path.join(d, nfo), 'w').write('https://www.themoviedb.org/%s/%d\n{}' % ('tv' if sub == 'Serie TV' else 'movie', 7 if sub == 'Serie TV' else 9))
+            for fn in files:
+                open(os.path.join(d, fn), 'w').write('plugin://x')
+        lib = remote.library(root)
+        assert set(lib) == {('tv', '7'), ('movie', '9')}
+        got = remote.pick([('9', 600.0), ('7', {'1x4': 0, '1x5': 120.0}), ('8', 50.0), ('7', {'1x4': 0})], lib)
+        assert [(g['label'], g['mins']) for g in got] == [('Movie', 10), ('Show 1x05', 2)], got
+    finally:
+        shutil.rmtree(root, ignore_errors=True)
     chans = [{'label': 'Rai 2', 'channelid': 1}, {'label': 'Rai 2 HD', 'channelid': 2}, {'label': 'La7', 'channelid': 3}]
     assert remote.pick_channel(chans, 'rai 2')['channelid'] == 1       # exact beats longer match
     assert remote.pick_channel(chans, 'la')['channelid'] == 3 and remote.pick_channel(chans, 'xyz') is None

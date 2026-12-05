@@ -9,17 +9,18 @@ import base64
 import hmac
 import json
 import os
+import re
+import sqlite3
 import threading
 import time
 from urllib.parse import quote
 
 import xbmc
 import xbmcgui
-import xbmcvfs
 from xbmcvfs import translatePath as translate
 
 from . import app, vault
-from .kodiglue import rpc as _rpc
+from .kodiglue import S4ME_DB, plain_loads, rpc as _rpc
 from .pair import _Server, _Window, _logo_uri, local_ip, make_qr, solid_png
 from http.server import BaseHTTPRequestHandler
 
@@ -39,8 +40,6 @@ PLAYER = {'playpause': ('Player.PlayPause', {}), 'stop': ('Player.Stop', {}),
 APP = {'mute': ('Application.SetMute', {'mute': 'toggle'}),
        'vol+': ('Application.SetVolume', {'volume': 'increment'}),
        'vol-': ('Application.SetVolume', {'volume': 'decrement'})}
-INPROGRESS = {'field': 'inprogress', 'operator': 'true', 'value': ''}
-RECENT = {'method': 'lastplayed', 'order': 'descending'}
 
 PAGE = """<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1"><meta name=color-scheme content=dark>
@@ -86,7 +85,7 @@ post({a:a,id:id,kind:kind}).then(function(r){done(r.ok?'ok':'bad',r.ok?'✓':(r.
 function load(){if(document.hidden)return;fetch('state').then(function(r){return r.json()}).then(function(s){
 $('dev').textContent=s.device;$('now').textContent=s.now||'Nothing playing';$('bar').style.width=(s.percent||0)+'%';
 $('vol').textContent=s.muted?'Unmute':'Mute ('+s.volume+')';var l=$('list');l.textContent='';
-(s.watching||[]).forEach(function(w){var b=document.createElement('button');b.textContent=w.label;var p=document.createElement('span');p.textContent=w.percent?w.percent+'%':'';b.appendChild(p);b.onclick=function(){go('play',w.id,w.kind)};l.appendChild(b)})}).catch(function(){})}
+(s.watching||[]).forEach(function(w){var b=document.createElement('button');b.textContent=w.label;var p=document.createElement('span');p.textContent=w.mins?w.mins+' min':'';b.appendChild(p);b.onclick=function(){go('play',w.id)};l.appendChild(b)})}).catch(function(){})}
 fetch('channels').then(function(r){return r.json()}).then(function(c){c.forEach(function(n){var o=document.createElement('option');o.value=n;$('chs').appendChild(o)})}).catch(function(){});
 fetch('apps').then(function(r){return r.json()}).then(function(c){c.forEach(function(n){var o=document.createElement('option');o.value=n.id;o.textContent=n.name;$('ap').appendChild(o)})}).catch(function(){});
 load();setInterval(load,5000);document.addEventListener('visibilitychange',load)</script></html>"""
@@ -99,10 +98,6 @@ def _pid():
 
 def _name(e):
     return '%s S%02dE%02d' % (e.get('showtitle') or e.get('title'), e.get('season', 0), e.get('episode', 0))
-
-
-def _percent(resume):
-    return int(100 * resume['position'] / resume['total']) if resume and resume.get('total') else 0
 
 
 def s4me_url(**item):
@@ -131,24 +126,70 @@ def channels():
     return rpc('PVR.GetChannels', channelgroupid='alltv').get('channels', [])
 
 
-def newest_first(items):
-    return sorted(items, key=lambda i: i['lastplayed'], reverse=True)
+LIB = 'special://profile/addon_data/plugin.video.s4me/videolibrary'
+KINDS = (('tv', 'Serie TV'), ('movie', 'Film'))
+_lib = {'at': 0, 'map': {}}
+
+
+def library(root=None):
+    """{(kind, tmdb id): folder} of Stream4Me's own library (the id is on the first line of its .nfo)."""
+    root = root or translate(LIB)
+    if time.time() - _lib['at'] < 60 and not _lib['map'] == {} and root == _lib.get('root'):
+        return _lib['map']
+    out = {}
+    for kind, sub in KINDS:
+        base = os.path.join(root, sub)
+        for d in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+            folder = os.path.join(base, d)
+            nfo = [f for f in os.listdir(folder) if f.endswith('.nfo') and (kind == 'movie' or f == 'tvshow.nfo')]
+            try:
+                with open(os.path.join(folder, nfo[0]), encoding='utf-8') as f:
+                    m = re.search(r'/(tv|movie)/(\d+)', f.readline())
+            except (IndexError, OSError):
+                continue
+            if m and m.group(1) == kind:
+                out[(kind, m.group(2))] = folder
+    _lib.update(at=time.time(), map=out, root=root)
+    return out
+
+
+def pick(rows, lib, limit=6):
+    """Stream4Me 'viewed' rows (newest first) -> what can be resumed: a film (seconds) or the
+    latest episode with progress of a series ({'SxE': seconds}), as a .strm of the library."""
+    out = []
+    for key, v in rows:
+        if isinstance(v, dict):
+            eps = sorted(((int(a), int(b)) for a, b in (k.split('x') for k in v if re.match(r'\d+x\d+$', k)) if v['%sx%s' % (a, b)] > 0))
+            if not eps:
+                continue
+            folder, (se, ep) = lib.get(('tv', key)), eps[-1]
+            tail, secs = ' %dx%02d' % (se, ep), v['%dx%d' % (se, ep)]
+            path = folder and os.path.join(folder, '%dx%02d.strm' % (se, ep))
+        elif v and v > 0:
+            folder, tail, secs = lib.get(('movie', key)), '', v
+            path = folder and next((os.path.join(folder, f) for f in os.listdir(folder) if f.endswith('.strm')), None)
+        else:
+            continue
+        if path and os.path.isfile(path):
+            name = re.sub(r' \[[^\]]*\]$', '', os.path.basename(folder))
+            out.append({'id': path, 'label': '%s%s' % (name, tail), 'mins': int(secs // 60)})
+    return out[:limit]
 
 
 def watching(limit=6):
-    """Episodes and films that were stopped halfway, most recent first."""
-    props = ['title', 'lastplayed', 'resume', 'file']
-    eps = rpc('VideoLibrary.GetEpisodes', properties=props + ['showtitle', 'season', 'episode'], filter=INPROGRESS,
-              sort=RECENT, limits={'start': 0, 'end': 30}).get('episodes', [])
-    movies = rpc('VideoLibrary.GetMovies', properties=props, filter=INPROGRESS, sort=RECENT,
-                 limits={'start': 0, 'end': 30}).get('movies', [])
-    # the library may still list files of a removed add-on: they cannot play
-    eps, movies = [e for e in eps if xbmcvfs.exists(e['file'])], [m for m in movies if xbmcvfs.exists(m['file'])]
-    items = [{'kind': 'episode', 'id': e['episodeid'], 'label': _name(e), 'lastplayed': e['lastplayed'],
-              'percent': _percent(e.get('resume'))} for e in eps]
-    items += [{'kind': 'movie', 'id': m['movieid'], 'label': m['title'], 'lastplayed': m['lastplayed'],
-               'percent': _percent(m.get('resume'))} for m in movies]
-    return newest_first(items)[:limit]
+    """What you watched last in Stream4Me, newest first (its 'viewed' table: a replaced row moves to the end)."""
+    con = sqlite3.connect(translate(S4ME_DB), timeout=5)
+    try:
+        rows = con.execute('SELECT key, value FROM viewed ORDER BY rowid DESC LIMIT 40').fetchall()
+    finally:
+        con.close()
+    done = []
+    for k, v in rows:
+        try:
+            done.append((str(k), plain_loads(bytes(v))))
+        except Exception:
+            pass
+    return pick(done, library(), limit)
 
 
 def state():
@@ -164,25 +205,17 @@ def state():
     return out
 
 
-def play(kind, item_id):
-    key = 'episodeid' if kind == 'episode' else 'movieid'
-    rpc('Player.Open', item={key: int(item_id)}, options={'resume': True})
+def play(path):
+    if path not in [i['id'] for i in watching(40)]:
+        raise ValueError('not in the library')
+    rpc('Player.Open', item={'file': path})
 
 
 def resume_last():
-    """Resume the most recent thing stopped halfway; else start the next unwatched episode of the last show."""
     items = watching(1)
-    if items:
-        return play(items[0]['kind'], items[0]['id'])
-    last = rpc('VideoLibrary.GetEpisodes', properties=['tvshowid', 'file'], sort=RECENT, limits={'start': 0, 'end': 30},
-               filter={'field': 'playcount', 'operator': 'greaterthan', 'value': '0'}).get('episodes')
-    last = [e for e in last or [] if xbmcvfs.exists(e['file'])]
-    nxt = last and rpc('VideoLibrary.GetEpisodes', tvshowid=last[0]['tvshowid'], properties=['file'],
-                       sort={'method': 'episode', 'order': 'ascending'}, limits={'start': 0, 'end': 1},
-                       filter={'field': 'playcount', 'operator': 'is', 'value': '0'}).get('episodes')
-    if not nxt:
+    if not items:
         raise RuntimeError('nothing to resume')
-    play('episode', nxt[0]['episodeid'])
+    play(items[0]['id'])
 
 
 def do(body):
@@ -197,8 +230,8 @@ def do(body):
             rpc(PLAYER[a][0], playerid=pid, **PLAYER[a][1])
     elif a == 'resume':
         resume_last()
-    elif a == 'play' and body.get('kind') in ('episode', 'movie'):
-        play(body['kind'], body['id'])
+    elif a == 'play':
+        play(str(body.get('id')))
     elif a == 'search':
         text = str(body.get('id') or '').strip()[:120]
         mode = body.get('kind') if body.get('kind') in ('all', 'movie', 'tvshow') else 'all'
