@@ -154,6 +154,7 @@ def main():
     for name in sorted(os.listdir(img)) if os.path.isdir(img) else []:
         write(os.path.join(OUT, 'img', name), open(os.path.join(img, name), 'rb').read())
     write(os.path.join(OUT, '.nojekyll'), b'')
+    write(os.path.join(OUT, 'CNAME'), b'synkodi.locu.uk')
     print('Repository generated in docs/')
 
 
