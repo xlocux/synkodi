@@ -1,0 +1,25 @@
+{
+ "exclude": [
+  "**/cache/**",
+  "**/.cache/**",
+  "**/temp/**",
+  "**/tmp/**",
+  "**/*.log",
+  "**/*.pyc",
+  "**/*.sqlite",
+  "**/*.sqlite-*",
+  "**/*.db",
+  "**/*.db-*",
+  "**/cookies*",
+  "**/*cookie*.dat",
+  "addon_data/plugin.video.s4me/downloads/**"
+ ],
+ "include": [
+  "favourites",
+  "s4me_viewed",
+  "sources.xml",
+  "addon_data/plugin.video.s4me/**",
+  "addon_data/plugin.video.wltvhelper/**"
+ ],
+ "max_file_kb": 1024
+}

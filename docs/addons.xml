@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addons>
+<addon id="repository.synkodi" name="Synkodi Repository" version="1.0.0" provider-name="xlocux">
+	<extension point="xbmc.addon.repository" name="Synkodi Repository">
+		<!-- Repo Synkodi: meta-addon + mirror dell'installer Stream4Me -->
+		<dir>
+			<info compressed="false">https://xlocux.github.io/synkodi/addons.xml</info>
+			<checksum>https://xlocux.github.io/synkodi/addons.xml.md5</checksum>
+			<datadir zip="true">https://xlocux.github.io/synkodi/</datadir>
+			<hashes>true</hashes>
+		</dir>
+		<!-- Repo ufficiale WorldLiveTV (World Live TV Helper), letto direttamente dalla fonte -->
+		<dir>
+			<info compressed="false">https://WorldLiveTV.github.io/repo/addons.xml</info>
+			<checksum>https://WorldLiveTV.github.io/repo/addons.xml.md5</checksum>
+			<datadir zip="true">https://WorldLiveTV.github.io/repo/</datadir>
+			<hashes>true</hashes>
+		</dir>
+	</extension>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="it_IT">Installa in un colpo solo Stream4Me e World Live TV Helper</summary>
+		<summary lang="en_GB">One-shot installer for Stream4Me and World Live TV Helper</summary>
+		<description lang="it_IT">Repository personale: contiene il pacchetto "Synkodi Installer" che installa automaticamente Stream4Me e World Live TV Helper con tutte le dipendenze, e li tiene aggiornati.</description>
+		<platform>all</platform>
+		<website>https://xlocux.github.io/synkodi/</website>
+		<source>https://github.com/xlocux/synkodi</source>
+		<assets>
+			<icon>icon.png</icon>
+		</assets>
+	</extension>
+</addon>
+<addon id="script.synkodi" name="Synkodi Installer" version="1.1.0" provider-name="xlocux">
+	<requires>
+		<import addon="xbmc.python" version="3.0.0"/>
+		<!-- Installando questo addon Kodi installa automaticamente anche questi -->
+		<import addon="repository.synkodi" version="1.0.0"/>
+		<import addon="plugin.video.s4me" version="1.7.0"/>
+		<import addon="plugin.video.wltvhelper" version="1.2.0"/>
+	</requires>
+	<extension point="xbmc.python.script" library="default.py">
+		<provides>executable</provides>
+	</extension>
+	<extension point="xbmc.service" library="service.py" start="login"/>
+	<extension point="xbmc.addon.metadata">
+		<summary lang="it_IT">Installa Stream4Me + WLTV, sincronizza config/preferiti/serie via GitHub, assistente AI</summary>
+		<summary lang="en_GB">Installs and sets up Stream4Me + World Live TV Helper</summary>
+		<description lang="it_IT">Pacchetto unico: installandolo, Kodi scarica Stream4Me e World Live TV Helper con tutte le dipendenze. Al primo avvio lancia la configurazione iniziale di entrambi.</description>
+		<platform>all</platform>
+		<license>GPL-3.0-or-later</license>
+		<source>https://github.com/xlocux/synkodi</source>
+		<assets>
+			<icon>icon.png</icon>
+		</assets>
+	</extension>
+</addon>
+<addon id="plugin.video.s4me" name="Stream4Me" version="1.7.8" provider-name="S4Me Team">
+  <requires>
+    <!-- <import addon="script.module.libtorrent" optional="true"/> -->
+    <import addon="metadata.themoviedb.org" optional="true"/>
+    <import addon="metadata.tvshows.themoviedb.org" optional="true"/>
+    <!-- <import addon="metadata.tvdb.com"/> -->
+  </requires>
+  <extension point="xbmc.python.pluginsource" library="default.py">
+    <provides>video</provides>
+  </extension>
+  <extension point="xbmc.addon.metadata">
+    <summary lang="en">Stream4Me is a Kodi add-on to search and watch contents on the web.</summary>
+    <summary lang="it">Stream4Me è un addon per Kodi per cercare e guardare contenuti sul web.</summary>
+    <assets>
+      <icon>logo.png</icon>
+    </assets>
+      <news>Benvenuto!</news>
+    <description lang="it">Naviga velocemente sul web e guarda i contenuti presenti</description>
+    <disclaimer>[COLOR red]The owners and submitters to this addon do not host or distribute any of the content displayed by these addons nor do they have any affiliation with the content providers.[/COLOR]
+    [COLOR yellow]Kodi © is a registered trademark of the XBMC Foundation. We are not connected to or in any other way affiliated with Kodi, Team Kodi, or the XBMC Foundation. Furthermore, any software, addons, or products offered by us will receive no support in official Kodi channels, including the Kodi forums and various social networks.[/COLOR]</disclaimer>
+    <platform>all</platform>
+    <license>GNU GPL v3</license>
+    <website>https://stream4me.github.io/</website>
+    <forum>https://github.com/Stream4me/addon/issues</forum>
+    <source>https://github.com/Stream4me/addon</source>
+  </extension>
+  <extension point="xbmc.service" library="downloader_service.py" start="login|startup">
+  </extension>
+</addon>
+</addons>

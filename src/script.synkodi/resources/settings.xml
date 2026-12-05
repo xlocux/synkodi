@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+	<section id="script.synkodi">
+		<category id="sync" label="Sincronizzazione GitHub">
+			<group id="1">
+				<setting id="gh_repo" type="string" label="Repository config (utente/nome, privato)">
+					<level>0</level>
+					<default></default>
+					<control type="edit" format="string"><heading>utente/repo</heading></control>
+				</setting>
+				<setting id="gh_token" type="string" label="Token GitHub (permesso Contents: lettura/scrittura sul solo repo)">
+					<level>0</level>
+					<default></default>
+					<control type="edit" format="string"><heading>Token</heading><hidden>true</hidden></control>
+				</setting>
+				<setting id="gh_branch" type="string" label="Ramo">
+					<level>0</level>
+					<default>main</default>
+					<control type="edit" format="string"><heading>Ramo</heading></control>
+				</setting>
+				<setting id="device_name" type="string" label="Nome di questa Firestick">
+					<level>0</level>
+					<default></default>
+					<control type="edit" format="string"><heading>Nome</heading></control>
+				</setting>
+			</group>
+			<group id="2">
+				<setting id="auto_sync" type="boolean" label="Sincronizza automaticamente">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="auto_pull_only" type="boolean" label="Automatico: solo ricevi (non inviare)">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+				<setting id="sync_interval" type="integer" label="Ogni quanti minuti">
+					<level>0</level>
+					<default>30</default>
+					<constraints><minimum>5</minimum><step>5</step><maximum>1440</maximum></constraints>
+					<control type="edit" format="integer"><heading>Minuti</heading></control>
+				</setting>
+				<setting id="update_library" type="boolean" label="Aggiorna la videoteca Kodi dopo aver ricevuto nuove serie/film">
+					<level>0</level>
+					<default>true</default>
+					<control type="toggle"/>
+				</setting>
+			</group>
+		</category>
+		<category id="ai" label="Assistente AI">
+			<group id="1">
+				<setting id="ai_url" type="string" label="URL API (compatibile OpenAI)">
+					<level>0</level>
+					<default>https://api.deepseek.com</default>
+					<control type="edit" format="string"><heading>URL</heading></control>
+				</setting>
+				<setting id="ai_model" type="string" label="Modello">
+					<level>0</level>
+					<default>deepseek-chat</default>
+					<control type="edit" format="string"><heading>Modello</heading></control>
+				</setting>
+				<setting id="ai_key" type="string" label="Chiave API">
+					<level>0</level>
+					<default></default>
+					<control type="edit" format="string"><heading>Chiave API</heading><hidden>true</hidden></control>
+				</setting>
+			</group>
+		</category>
+		<category id="general" label="Generale">
+			<group id="1">
+				<setting id="setup_done" type="boolean" label="Configurazione iniziale eseguita">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"/>
+				</setting>
+			</group>
+		</category>
+	</section>
+</settings>
