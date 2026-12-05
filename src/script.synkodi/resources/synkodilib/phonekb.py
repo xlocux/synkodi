@@ -89,10 +89,10 @@ class Session(object):
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.win = xbmcgui.Window(KEYBOARD)
         self.controls = [
-            # the keyboard window is 1920x1080; this is the free strip right of the input box
-            xbmcgui.ControlLabel(1735, 240, 185, 60, 'Type on your[CR]phone', font='font12', alignment=2,
+            # the keyboard window is 1920x1080; this is the free strip left of the keys (1, q, a, z)
+            xbmcgui.ControlLabel(30, 640, 280, 60, 'Type on your[CR]phone', font='font12', alignment=2,
                                  textColor='0xFFFFFFFF'),
-            xbmcgui.ControlImage(1745, 305, 165, 165, self.png)]
+            xbmcgui.ControlImage(60, 710, 220, 220, self.png)]
         self.win.addControls(self.controls)
 
     def close(self):
