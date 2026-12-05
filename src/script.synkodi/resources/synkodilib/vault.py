@@ -7,6 +7,7 @@ write there; the setting only holds a marker. If there is no private folder (non
 the token stays in the setting. The token is never part of what gets synced.
 """
 import os
+import secrets
 
 import xbmcvfs
 
@@ -75,6 +76,24 @@ def load(addon):
             return ''
     if value and _private_dir():
         save(addon, value)
+    return value
+
+
+def secret(addon, setting):
+    """A random secret made on first use and kept like the token: in the private folder if there
+    is one, else in the (hidden) setting of that name."""
+    d = _private_dir()
+    path = os.path.join(d, 'synkodi-' + setting) if d else None
+    try:
+        value = open(path).read().strip() if path else addon.getSetting(setting).strip()
+    except OSError:
+        value = ''
+    if not value:
+        value = secrets.token_urlsafe(16)
+        if path:
+            _write(path, value)
+        else:
+            addon.setSetting(setting, value)
     return value
 
 

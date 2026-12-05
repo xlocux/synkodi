@@ -78,3 +78,15 @@ msgstr "Add \"Quit Kodi\" to the favourites"
 msgctxt "#32028"
 msgid "locu.uk"
 msgstr "locu.uk"
+
+msgctxt "#32029"
+msgid "Phone remote: control Kodi from a web page (off by default)"
+msgstr "Phone remote: control Kodi from a web page (off by default)"
+
+msgctxt "#32030"
+msgid "Show the phone remote QR code"
+msgstr "Show the phone remote QR code"
+
+msgctxt "#32031"
+msgid "Phone remote secret"
+msgstr "Phone remote secret"

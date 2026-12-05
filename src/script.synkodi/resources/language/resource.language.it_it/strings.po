@@ -78,3 +78,15 @@ msgstr "Aggiungi \"Esci da Kodi\" ai preferiti"
 msgctxt "#32028"
 msgid "locu.uk"
 msgstr "locu.uk"
+
+msgctxt "#32029"
+msgid "Telecomando sul telefono: controlla Kodi da una pagina web (spento di default)"
+msgstr "Telecomando sul telefono: controlla Kodi da una pagina web (spento di default)"
+
+msgctxt "#32030"
+msgid "Mostra il QR code del telecomando"
+msgstr "Mostra il QR code del telecomando"
+
+msgctxt "#32031"
+msgid "Segreto del telecomando"
+msgstr "Segreto del telecomando"

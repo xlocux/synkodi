@@ -30,7 +30,7 @@
 		</assets>
 	</extension>
 </addon>
-<addon id="script.synkodi" name="Synkodi" version="1.5.11" provider-name="xlocux">
+<addon id="script.synkodi" name="Synkodi" version="1.6.0" provider-name="xlocux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<!-- Installando questo addon Kodi installa automaticamente anche questi -->

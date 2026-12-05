@@ -84,6 +84,20 @@ def phone_keyboard(session, wanted):
     return session
 
 
+def phone_remote(current, wanted):
+    """Start or stop the phone remote's web server when the option changes."""
+    if wanted and current is None:
+        try:
+            from synkodilib import remote
+            return remote.Remote()
+        except Exception as e:      # e.g. the port is taken
+            xbmc.log('[Synkodi] phone remote: %s' % e, xbmc.LOGWARNING)
+    elif current is not None and not wanted:
+        current.stop()
+        return None
+    return current
+
+
 def enabled():
     return app.addon().getSettingBool('auto_sync') and app.configured()
 
@@ -96,12 +110,14 @@ if not monitor.waitForAbort(15):
     next_full = 0
     next_lite = 0
     keyboard = None         # phone-keyboard session while Kodi's keyboard is open (optional tool)
-    phone_kb, kb_checked = False, 0
+    phone_kb, kb_checked, remote_srv = False, 0, None
     while not monitor.abortRequested():
         keep_scraper_dirs()
         now = time.time()
         if now - kb_checked > 30:
-            kb_checked, phone_kb = now, app.addon().getSettingBool('phone_keyboard')
+            a = app.addon()
+            kb_checked, phone_kb = now, a.getSettingBool('phone_keyboard')
+            remote_srv = phone_remote(remote_srv, a.getSettingBool('web_remote'))
         if phone_kb or keyboard:
             keyboard = phone_keyboard(keyboard, phone_kb)
         full = now >= next_full

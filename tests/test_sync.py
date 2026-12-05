@@ -448,6 +448,22 @@ def test_security():
         assert sorted(os.listdir(tmp)) == ['kodi.log', 'scrapers'] and os.listdir(os.path.join(tmp, 'scrapers')) == ['tmdb'] and os.listdir(os.path.join(tmp, 'scrapers', 'tmdb')) == []
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    # 10. phone remote: pure helpers (resume order, channel match, Stream4Me address)
+    sys.modules['xbmcgui'].WindowDialog = object
+    sys.modules['xbmcgui'].Window = object
+    sys.modules['xbmcaddon'] = sys.modules.get('xbmcaddon') or types.ModuleType('xbmcaddon')
+    from synkodilib import remote
+    items = [{'lastplayed': '2026-12-01 10:00:00'}, {'lastplayed': '2026-12-04 21:30:00'}]
+    assert remote.newest_first(items)[0]['lastplayed'].startswith('2026-12-04')
+    assert remote._percent({'position': 300, 'total': 1200}) == 25 and remote._percent(None) == 0
+    chans = [{'label': 'Rai 2', 'channelid': 1}, {'label': 'Rai 2 HD', 'channelid': 2}, {'label': 'La7', 'channelid': 3}]
+    assert remote.pick_channel(chans, 'rai 2')['channelid'] == 1       # exact beats longer match
+    assert remote.pick_channel(chans, 'la')['channelid'] == 3 and remote.pick_channel(chans, 'xyz') is None
+    assert remote.pick_channel(chans, '') is None
+    import base64 as b64, urllib.parse as up
+    u = remote.s4me_url(channel='globalsearch', action='Search', text='Dan da dan', folder=False)
+    back = json.loads(b64.b64decode(up.unquote(u.split('?')[1])))
+    assert back == {'channel': 'globalsearch', 'action': 'Search', 'text': 'Dan da dan', 'folder': False}
     print('security checks ok')
 
 

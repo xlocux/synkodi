@@ -45,6 +45,11 @@ def do_uninstall():
     uninstall.run()
 
 
+def do_remote():
+    from synkodilib import remote
+    remote.show_qr()
+
+
 def do_clean():
     from synkodilib import clean
     clean.run()
@@ -84,6 +89,7 @@ MENU = [
     ('Receive only (new device)', receive_only),
     ('Add-on status / reinstall', status),
     ('Enter GitHub token from phone (QR code)', do_pair),
+    ('Phone remote (QR code)', do_remote),
     ('Clean up (cache, temp files)', do_clean),
     ('Quit Kodi', do_quit),
     ('Configure', configure),
@@ -91,7 +97,7 @@ MENU = [
 ]
 
 ACTIONS = {'pair': do_pair, 'uninstall': do_uninstall, 'clean': do_clean, 'quit': do_quit,
-           'quitfav': quit_favourite}
+           'quitfav': quit_favourite, 'remote': do_remote, 'sync': sync_now}
 sel = -1
 if len(sys.argv) > 1 and sys.argv[1] in ACTIONS:
     MENU = [('', ACTIONS[sys.argv[1]])]

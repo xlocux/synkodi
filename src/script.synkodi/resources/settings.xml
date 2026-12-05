@@ -62,6 +62,21 @@
 					<default>false</default>
 					<control type="toggle"></control>
 				</setting>
+				<setting id="web_remote" type="boolean" label="32029">
+					<level>0</level>
+					<default>false</default>
+					<control type="toggle"></control>
+				</setting>
+				<setting id="remote_action" type="action" label="32030">
+					<level>0</level>
+					<control type="button" format="action"><data>RunScript(script.synkodi,remote)</data></control>
+				</setting>
+				<setting id="remote_secret" type="string" label="32031">
+					<level>4</level>
+					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
+					<control type="edit" format="string"><heading>32031</heading></control>
+				</setting>
 				<setting id="clean_action" type="action" label="32026">
 					<level>0</level>
 					<control type="button" format="action"><data>RunScript(script.synkodi,clean)</data></control>
