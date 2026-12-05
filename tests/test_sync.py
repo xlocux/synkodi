@@ -483,6 +483,7 @@ def test_security():
     assert b'script.synkodi.lite' in lite['addon.xml'] and b'plugin.video' not in lite['addon.xml']
     assert b'ADDONS = []' in lite['resources/synkodilib/setup.py']
     assert b'Add-on status / reinstall' not in lite['default.py'] and b'script.synkodi.lite' in lite['resources/settings.xml']
+    assert b'PORT = 8766' in lite['resources/synkodilib/remote.py']
     print('lite ok')
 
     print('security checks ok')

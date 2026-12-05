@@ -108,6 +108,8 @@ def lite_files(files, version):
             data = LITE_SETUP
         elif rel.endswith(('.py', '.xml', '.po')):
             text = data.decode('utf-8').replace('script.synkodi', LITE_ID)
+            if rel.endswith('remote.py'):
+                text = text.replace('PORT = 8765', 'PORT = 8766')      # can sit next to the full add-on
             if rel == 'default.py':
                 text = ''.join(l for l in text.splitlines(True) if 'Add-on status / reinstall' not in l)
             data = text.encode('utf-8')
