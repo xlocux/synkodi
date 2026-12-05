@@ -41,6 +41,11 @@ border-radius:10px;outline:none}
 input:focus{border-color:#18b8e8}
 button{width:100%;margin-top:1.4em;padding:.9em;font-size:1.1em;font-weight:600;color:#06222d;
 background:#18b8e8;border:0;border-radius:10px}
+.pw{position:relative}.pw input{padding-right:3em}
+.eye{position:absolute;right:.3em;top:50%;transform:translateY(-50%);width:2.4em;height:2.4em;margin:0;padding:0;
+background:none;border:0;color:#8fa3bf;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.eye svg{width:1.4em;height:1.4em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.eye .off{display:none}.eye.on .off{display:block}.eye.on .show{display:none}
 .ok{color:#5be3a1;font-size:1.2em}.err{color:#ff7a7a}
 .note{margin-top:1.2em;color:#6d819e;font-size:.8em}
 </style>
@@ -53,7 +58,10 @@ FORM = """<form method=post>
 <label>Config repository (owner/name)</label>
 <input name=repo value="@@REPO@@" autocapitalize=off autocomplete=off spellcheck=false>
 <label>Fine-grained access token</label>
-<input name=token type=password autofocus autocapitalize=off autocomplete=off spellcheck=false>
+<div class=pw><input id=tok name=token type=password autofocus autocapitalize=off autocomplete=off spellcheck=false>
+<button type=button class=eye id=eye aria-label="Show or hide token" onclick="var t=document.getElementById('tok'),b=document.getElementById('eye'),h=t.type=='password';t.type=h?'text':'password';b.className=h?'eye on':'eye'">
+<svg class=show viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx=12 cy=12 r=3 /></svg>
+<svg class=off viewBox="0 0 24 24"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a19 19 0 0 1 5.1-5.9M9.9 5.1A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a19 19 0 0 1-3.2 4.2M1 1l22 22"/></svg></button></div>
 <button>Save on the TV</button></form>
 <p class=note>Sent over your local network only, straight to the TV.</p>"""
 
