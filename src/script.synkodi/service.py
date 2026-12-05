@@ -12,10 +12,11 @@ import time
 import xbmc
 import xbmcvfs
 
-# Kodi empties special://temp at every start, and the TMDb scrapers create their cache folder
-# with a non-recursive mkdir: without this parent folder every scan fails (stuck at 15%).
-# Done first, before the slower imports, because the library scan starts right at boot.
-os.makedirs(xbmcvfs.translatePath('special://temp/scrapers'), exist_ok=True)
+# The TMDb scrapers create their cache folder with a non-recursive mkdir, and Kodi empties
+# special://temp around start-up: without this parent folder every scan fails (stuck at 15%).
+# Created first, before the slower imports, and re-created in the loop (a stat every 5 s).
+SCRAPERS = xbmcvfs.translatePath('special://temp/scrapers')
+os.makedirs(SCRAPERS, exist_ok=True)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'resources'))
 
@@ -57,6 +58,7 @@ if not monitor.waitForAbort(15):
     next_full = 0
     next_lite = 0
     while not monitor.abortRequested():
+        os.makedirs(SCRAPERS, exist_ok=True)
         now = time.time()
         full = now >= next_full
         lite = bool(watcher.due and now >= watcher.due) or (now >= next_lite and not watcher.isPlaying())
