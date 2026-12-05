@@ -3,6 +3,8 @@
 1. **Synkodi → Configure → Tools → Phone remote: ON**
 2. **Synkodi → Phone remote (QR code)** and scan. Bookmark the page.
 
+![Phone remote](https://xlocux.github.io/synkodi/img/remote.jpg)
+
 The QR screen closes by itself when the page opens.
 
 | Button | Does |
