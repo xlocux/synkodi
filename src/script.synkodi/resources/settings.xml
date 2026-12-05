@@ -6,11 +6,13 @@
 				<setting id="gh_repo" type="string" label="32001">
 					<level>0</level>
 					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
 					<control type="edit" format="string"><heading>32001</heading></control>
 				</setting>
 				<setting id="gh_token" type="string" label="32002">
 					<level>0</level>
 					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
 					<control type="edit" format="string"><heading>32002</heading><hidden>true</hidden></control>
 				</setting>
 				<setting id="gh_branch" type="string" label="32003">
@@ -21,6 +23,7 @@
 				<setting id="device_name" type="string" label="32004">
 					<level>0</level>
 					<default></default>
+					<constraints><allowempty>true</allowempty></constraints>
 					<control type="edit" format="string"><heading>32004</heading></control>
 				</setting>
 			</group>
