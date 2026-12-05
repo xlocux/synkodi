@@ -15,6 +15,7 @@ from urllib.parse import quote
 
 import xbmc
 import xbmcgui
+import xbmcvfs
 from xbmcvfs import translatePath as translate
 
 from . import app, vault
@@ -54,7 +55,7 @@ h1 small{margin-left:auto;color:#8fa3bf;font-weight:400}
 button{padding:.9em .4em;font-size:1em;color:#e8eef7;background:#22304a;border:0;border-radius:12px}
 select{flex:2;min-width:0;padding:.8em;font-size:1em;color:#e8eef7;background:#0b1220;border:1px solid #2b3c5c;border-radius:12px}
 input{flex:2;min-width:0;padding:.8em;font-size:1em;color:#e8eef7;background:#0b1220;border:1px solid #2b3c5c;border-radius:12px}
-button:active{background:#18b8e8;color:#06222d}.big{width:100%;padding:1.1em;font-size:1.1em;font-weight:600;color:#06222d;background:#18b8e8}
+button{transition:transform .08s,background .15s}button:active{transform:scale(.94);background:#18b8e8;color:#06222d}button.ok{background:#2e8b57}button.bad{background:#b33a3a}button[disabled]{opacity:.6}.big{width:100%;padding:1.1em;font-size:1.1em;font-weight:600;color:#06222d;background:#18b8e8}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad button{padding:1em}
 .list button{width:100%;text-align:left;margin-top:6px;display:flex;justify-content:space-between;gap:8px}.list span{color:#8fa3bf}
 .msg{color:#8fa3bf;font-size:.85em;min-height:1.2em;text-align:center}</style>
@@ -78,7 +79,10 @@ button:active{background:#18b8e8;color:#06222d}.big{width:100%;padding:1.1em;fon
 <div class=row><button onclick="confirm('Quit Kodi?')&&go('quit')">Quit Kodi</button></div>
 <script>var $=function(i){return document.getElementById(i)};
 function post(b){return fetch('do',{method:'POST',headers:{'Content-Type':'application/json','X-Synkodi':'1'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
-function go(a,id,kind){post({a:a,id:id,kind:kind}).then(function(r){$('msg').textContent=r.ok?'':(r.error||'failed');setTimeout(load,700)})}
+function go(a,id,kind){var b=document.activeElement;if(navigator.vibrate)navigator.vibrate(30);$('msg').textContent='...';
+if(b&&b.tagName=='BUTTON')b.disabled=true;
+function done(c,m){$('msg').textContent=m;if(b&&b.tagName=='BUTTON'){b.disabled=false;b.classList.add(c);setTimeout(function(){b.classList.remove(c)},600)}}
+post({a:a,id:id,kind:kind}).then(function(r){done(r.ok?'ok':'bad',r.ok?'✓':(r.error||'failed'));setTimeout(load,700)}).catch(function(){done('bad','no connection')})}
 function load(){if(document.hidden)return;fetch('state').then(function(r){return r.json()}).then(function(s){
 $('dev').textContent=s.device;$('now').textContent=s.now||'Nothing playing';$('bar').style.width=(s.percent||0)+'%';
 $('vol').textContent=s.muted?'Unmute':'Mute ('+s.volume+')';var l=$('list');l.textContent='';
@@ -133,11 +137,13 @@ def newest_first(items):
 
 def watching(limit=6):
     """Episodes and films that were stopped halfway, most recent first."""
-    props = ['title', 'lastplayed', 'resume']
+    props = ['title', 'lastplayed', 'resume', 'file']
     eps = rpc('VideoLibrary.GetEpisodes', properties=props + ['showtitle', 'season', 'episode'], filter=INPROGRESS,
-              sort=RECENT, limits={'start': 0, 'end': limit}).get('episodes', [])
+              sort=RECENT, limits={'start': 0, 'end': 30}).get('episodes', [])
     movies = rpc('VideoLibrary.GetMovies', properties=props, filter=INPROGRESS, sort=RECENT,
-                 limits={'start': 0, 'end': limit}).get('movies', [])
+                 limits={'start': 0, 'end': 30}).get('movies', [])
+    # the library may still list files of a removed add-on: they cannot play
+    eps, movies = [e for e in eps if xbmcvfs.exists(e['file'])], [m for m in movies if xbmcvfs.exists(m['file'])]
     items = [{'kind': 'episode', 'id': e['episodeid'], 'label': _name(e), 'lastplayed': e['lastplayed'],
               'percent': _percent(e.get('resume'))} for e in eps]
     items += [{'kind': 'movie', 'id': m['movieid'], 'label': m['title'], 'lastplayed': m['lastplayed'],
@@ -168,9 +174,10 @@ def resume_last():
     items = watching(1)
     if items:
         return play(items[0]['kind'], items[0]['id'])
-    last = rpc('VideoLibrary.GetEpisodes', properties=['tvshowid'], sort=RECENT, limits={'start': 0, 'end': 1},
+    last = rpc('VideoLibrary.GetEpisodes', properties=['tvshowid', 'file'], sort=RECENT, limits={'start': 0, 'end': 30},
                filter={'field': 'playcount', 'operator': 'greaterthan', 'value': '0'}).get('episodes')
-    nxt = last and rpc('VideoLibrary.GetEpisodes', tvshowid=last[0]['tvshowid'], properties=[],
+    last = [e for e in last or [] if xbmcvfs.exists(e['file'])]
+    nxt = last and rpc('VideoLibrary.GetEpisodes', tvshowid=last[0]['tvshowid'], properties=['file'],
                        sort={'method': 'episode', 'order': 'ascending'}, limits={'start': 0, 'end': 1},
                        filter={'field': 'playcount', 'operator': 'is', 'value': '0'}).get('episodes')
     if not nxt:
