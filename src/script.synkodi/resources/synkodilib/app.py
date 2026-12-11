@@ -96,6 +96,19 @@ def run_sync(mode=sync.MODE_BOTH, quiet=False, lite=False):
             pass
 
 
+STARTED = time.time()
+SCAN_NOT_BEFORE = 300   # s after Kodi starts: a scan at boot ran a 1 GB Fire TV Stick out of memory and it rebooted
+
+
+def _update_library():
+    """Scan the video library, but not while Kodi is still starting (the stick is short of RAM then)."""
+    wait = SCAN_NOT_BEFORE - (time.time() - STARTED)
+    if wait <= 0:
+        xbmc.executebuiltin('UpdateLibrary(video)')
+    else:  # same alarm name: a second request replaces the first
+        xbmc.executebuiltin('AlarmClock(synkodi-scan,UpdateLibrary(video),%d,silent)' % -(-wait // 60))
+
+
 def _sync(a, folder, mode, quiet, lite):
     try:
         gh = GitHub(a.getSetting('gh_repo'), token(), a.getSetting('gh_branch') or 'main',
@@ -128,7 +141,7 @@ def _sync(a, folder, mode, quiet, lite):
     log('%ssync: %s' % ('light ' if lite else '', res))
     files = [p for p in res.pulled if p.startswith(sync.PREFIX)]
     if any('/videolibrary/' in p or '/library/' in p for p in files) and a.getSettingBool('update_library'):
-        xbmc.executebuiltin('UpdateLibrary(video)')
+        _update_library()
     if lite:
         return res
     if not quiet or res.pulled or res.pushed:
