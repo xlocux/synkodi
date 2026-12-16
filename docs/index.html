@@ -60,7 +60,17 @@ footer{margin-top:3rem;padding-top:1.2rem;border-top:1px solid #22304a;color:#8f
 <li><b>Let it finish.</b> About a minute later Kodi asks <i>&ldquo;Add-on required: Synkodi&rdquo;</i>: <b>Yes</b>, then <b>OK</b> on the list of add-ons. When Stream4Me asks for the version, pick <b>release (stable version)</b>. It then downloads its content (a few minutes): leave Kodi on.</li>
 </ol>
 <p class="note">Done when Kodi says <b>Installation complete</b>. Stream4Me and World Live TV are in <b>Add-ons &rarr; Video add-ons</b>, Synkodi in <b>Program add-ons</b>. Nothing else to install: the repository adds Synkodi, Synkodi adds the rest. Problems? See the <a href="https://github.com/xlocux/synkodi/wiki/Troubleshooting" style="color:inherit">troubleshooting page</a>.</p>
-<p class="note">Tested on Kodi 21.3, Fire TV Stick. Syncing needs a private GitHub repo and a token limited to it; set it up from your phone with a QR code.</p>
+<p class="note">Tested on Kodi 21.3, Fire TV Stick. Syncing is optional: see below.</p>
+
+<h2 id="sync">Sync between TVs (optional)</h2>
+<p>Needs a free GitHub account, a <b>private repository</b> and a <b>token</b>. Once:</p>
+<ol>
+<li><b>Create the repository.</b> Open <a href="https://github.com/new" style="color:inherit">github.com/new</a>, name it <code>synkodi-config</code>, choose <b>Private</b>, leave everything else empty, <b>Create repository</b>.</li>
+<li><b>Create the token.</b> Open <a href="https://github.com/settings/personal-access-tokens/new" style="color:inherit">github.com/settings/personal-access-tokens/new</a>. Name <code>synkodi</code>, pick an expiration, <b>Only select repositories</b> &rarr; <code>synkodi-config</code>, <b>Repository permissions &rarr; Contents: Read and write</b>, <b>Generate token</b> and copy it (shown once).</li>
+<li><b>On each TV:</b> <b>Program add-ons &rarr; Synkodi &rarr; Enter GitHub token from phone</b>. Scan the QR code, paste the token, type <code>your-username/synkodi-config</code> and a device name, save.</li>
+<li><b>First TV:</b> <b>Sync now</b>. <b>Other TVs:</b> <b>Receive only</b> once. After that it is automatic.</li>
+</ol>
+<p class="note">The token only reaches that one repository and never leaves the TV. <a href="https://github.com/xlocux/synkodi/wiki/Sync" style="color:inherit">Details in the wiki.</a></p>
 
 <h2>Private by design</h2>
 <p class="note" style="font-size:1rem">Sync goes through your own private repository. No Synkodi server, no tracking. Phone pages work on your home network only, when you switch them on.</p>

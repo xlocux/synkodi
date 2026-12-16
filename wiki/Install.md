@@ -37,7 +37,7 @@ Nothing else to install: the repository adds Synkodi, and Synkodi adds the rest.
 
 ## Next
 
-- Several devices? [Sync between devices](Sync)
+- Several devices? You need a private GitHub repository and a token: [Sync between devices](Sync)
 - Control Kodi from your phone: [Phone remote](Phone-remote)
 
 Something wrong? See [Troubleshooting](Troubleshooting).
