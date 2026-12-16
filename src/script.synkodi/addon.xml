@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="script.synkodi" name="Synkodi" version="1.6.8" provider-name="xlocux">
+<addon id="script.synkodi" name="Synkodi" version="1.6.9" provider-name="xlocux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<!-- Installando questo addon Kodi installa automaticamente anche questi -->
 		<import addon="repository.synkodi" version="1.0.0"/>
 		<import addon="plugin.video.s4me" version="1.7.0"/>
 		<import addon="plugin.video.wltvhelper" version="1.2.0"/>
+		<import addon="repository.wltv" version="1.0.0"/>
 		<import addon="plugin.program.autocompletion"/>
 	</requires>
 	<extension point="xbmc.python.script" library="default.py">

@@ -22,6 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'docs')
 VENDOR_S4ME = os.path.join(ROOT, 'vendor', 'S4Me-installer.zip')
+VENDOR_WLTV = os.path.join(ROOT, 'vendor', 'repository.wltv.zip')  # World Live TV refuses to run without this repository add-on
 UPSTREAM_S4ME = 'https://stream4me.github.io/repo/S4Me-installer.zip'
 FIXED_DATE = (2025, 1, 1, 0, 0, 0)  # reproducible zips
 
@@ -123,6 +124,7 @@ def main():
         shutil.rmtree(OUT)
     packages = [from_folder(os.path.join(SRC, d)) for d in sorted(os.listdir(SRC))]
     packages.append(from_vendor_zip(VENDOR_S4ME))
+    packages.append(from_vendor_zip(VENDOR_WLTV))
 
     addon_xmls = []
     root_links = []
@@ -138,7 +140,7 @@ def main():
             write(os.path.join(OUT, addon_id, 'icon.png'), dict(files)['icon.png'])
         addon_xmls.append(strip_decl(xml))
         root_links.append(addon_id + '/')
-        if addon_id.startswith('repository.'):
+        if addon_id == 'repository.synkodi':
             # copy at the root: it is the zip to pick in "Install from zip file"
             write(os.path.join(OUT, name), data)
             root_links.insert(0, name)

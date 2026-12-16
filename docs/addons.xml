@@ -32,13 +32,14 @@
 		</assets>
 	</extension>
 </addon>
-<addon id="script.synkodi" name="Synkodi" version="1.6.8" provider-name="xlocux">
+<addon id="script.synkodi" name="Synkodi" version="1.6.9" provider-name="xlocux">
 	<requires>
 		<import addon="xbmc.python" version="3.0.0"/>
 		<!-- Installando questo addon Kodi installa automaticamente anche questi -->
 		<import addon="repository.synkodi" version="1.0.0"/>
 		<import addon="plugin.video.s4me" version="1.7.0"/>
 		<import addon="plugin.video.wltvhelper" version="1.2.0"/>
+		<import addon="repository.wltv" version="1.0.0"/>
 		<import addon="plugin.program.autocompletion"/>
 	</requires>
 	<extension point="xbmc.python.script" library="default.py">
@@ -86,5 +87,27 @@
   </extension>
   <extension point="xbmc.service" library="downloader_service.py" start="login|startup">
   </extension>
+</addon>
+<addon id="repository.wltv" name="WorldLiveTV Addon Repository" version="1.0.3" provider-name="WLTV-Group">
+	<extension point="xbmc.addon.repository" name="WorldLiveTV Addon Repository">
+		<dir>
+			<info compressed="false">https://WorldLiveTV.github.io/repo/addons.xml</info>
+			<checksum>https://WorldLiveTV.github.io/repo/addons.xml.md5</checksum>
+			<datadir zip="true">https://WorldLiveTV.github.io/repo/</datadir>
+			<hashes>true</hashes>
+		</dir>
+	</extension>
+	<extension point="xbmc.addon.metadata">
+		<summary>WorldLiveTV Repository</summary>
+		<description>The official repo of WorldLiveTV.</description>
+		<disclaimer>WorldLiveTV is not it responsible for the use that the user makes of the addon itself.</disclaimer>
+		<platform>all</platform>
+		<forum>https://t.me/worldlivetv</forum>
+		<social>https://t.me/worldlivetv</social>
+		<website>https://WorldLiveTV.github.io</website>
+		<assets>
+			<icon>icon.png</icon>
+		</assets>
+	</extension>
 </addon>
 </addons>
