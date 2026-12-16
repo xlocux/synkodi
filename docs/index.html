@@ -28,7 +28,7 @@ footer{margin-top:3rem;padding-top:1.2rem;border-top:1px solid #22304a;color:#8f
 <img src="script.synkodi/icon.png" alt="Synkodi logo">
 <h1>Synkodi</h1>
 <p>Install your Kodi add-ons in one go, and keep every Fire TV Stick in sync: favourites, library and where you stopped watching.</p>
-<a class="btn" href="#install">Install in 3 steps</a> <a class="btn alt" href="https://github.com/xlocux/synkodi/wiki">Wiki</a> <a class="btn alt" href="https://github.com/xlocux/synkodi">Source on GitHub</a>
+<a class="btn" href="#install">Install in 4 steps</a> <a class="btn alt" href="https://github.com/xlocux/synkodi/wiki">Wiki</a> <a class="btn alt" href="https://github.com/xlocux/synkodi">Source on GitHub</a>
 </div>
 
 <h2>What you get</h2>
@@ -52,11 +52,14 @@ footer{margin-top:3rem;padding-top:1.2rem;border-top:1px solid #22304a;color:#8f
 <p class="note">Open any Kodi keyboard, scan the QR code, type on your phone.</p>
 
 <h2 id="install">Install</h2>
+<p>Kodi 19 or newer, about 5 minutes. Steps 1 and 2 are done once.</p>
 <ol>
-<li>In Kodi: <b>Settings &rarr; System &rarr; Add-ons &rarr; Unknown sources: ON</b>.</li>
-<li><b>Settings &rarr; File manager &rarr; Add source</b>, enter <code>https://synkodi.locu.uk/</code> and name it <code>synkodi</code>.</li>
-<li><b>Add-ons &rarr; Install from zip file &rarr; synkodi &rarr; <code>repository.synkodi-1.1.0.zip</code></b>. Wait a minute, press <b>OK</b> on the list Kodi shows: everything installs by itself.</li>
+<li><b>Allow outside add-ons.</b> <b>Settings</b> (gear icon) &rarr; <b>System</b> &rarr; <b>Add-ons</b> &rarr; <b>Unknown sources: ON</b> &rarr; <b>Yes</b>.</li>
+<li><b>Add the source.</b> <b>Settings</b> &rarr; <b>File manager</b> &rarr; <b>Add source</b> &rarr; select <b>&lt;None&gt;</b>, type <code>https://synkodi.locu.uk/</code> &rarr; <b>OK</b>, name it <code>synkodi</code> &rarr; <b>OK</b>.</li>
+<li><b>Install the zip.</b> Main menu <b>Add-ons</b> &rarr; <b>Install from zip file</b> &rarr; <b>synkodi</b> &rarr; <code>repository.synkodi-1.1.0.zip</code>. Wait for &ldquo;Synkodi Repository add-on installed&rdquo; (top right).</li>
+<li><b>Let it finish.</b> About a minute later Kodi asks <i>&ldquo;Add-on required: Synkodi&rdquo;</i>: <b>Yes</b>, then <b>OK</b> on the list of add-ons. When Stream4Me asks for the version, pick <b>release (stable version)</b>. It then downloads its content (a few minutes): leave Kodi on.</li>
 </ol>
+<p class="note">Done when Kodi says <b>Installation complete</b>. Stream4Me and World Live TV are in <b>Add-ons &rarr; Video add-ons</b>, Synkodi in <b>Program add-ons</b>. Nothing else to install: the repository adds Synkodi, Synkodi adds the rest. Problems? See the <a href="https://github.com/xlocux/synkodi/wiki/Troubleshooting" style="color:inherit">troubleshooting page</a>.</p>
 <p class="note">Tested on Kodi 21.3, Fire TV Stick. Syncing needs a private GitHub repo and a token limited to it; set it up from your phone with a QR code.</p>
 
 <h2>Private by design</h2>
