@@ -18,8 +18,7 @@ Tested with Kodi 21.3 on Fire TV Stick (Python 3); structure is compatible with 
 1. **Settings -> System -> Add-ons -> Unknown sources: ON**.
 2. **Settings -> File manager -> Add source -> `<None>`**, enter `https://synkodi.locu.uk/`, name it `synkodi`.
 3. **Add-ons -> Install from zip file -> synkodi -> the `repository.synkodi` zip**.
-4. **Add-ons -> Install from repository -> Synkodi Repository -> Program add-ons -> Synkodi -> Install**.
-   Kodi lists the add-ons it will install together (Stream4Me, World Live TV Helper, AutoCompletion, dependencies): confirm with OK.
+4. Wait a minute and press OK when Kodi lists the add-ons to install together (Synkodi, Stream4Me, World Live TV Helper, AutoCompletion, dependencies). Nothing else to do: the repository installs Synkodi by itself.
 5. About 15 seconds later the initial Stream4Me setup starts.
 
 Synkodi is a *program* add-on: find it under **Add-ons -> Program add-ons**. From there you can sync, check add-on status and open the settings.
