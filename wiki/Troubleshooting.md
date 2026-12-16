@@ -11,6 +11,7 @@
 **Using it**
 
 - **Nothing syncs**: Synkodi → *Add-on status*; check the token (re-enter it from the phone).
+- **Menus did not change on the other TV**: run **Sync now** on both, then restart Kodi on the one that receives.
 - **Resume says "nothing to resume"**: play something once with Synkodi running; it remembers from then on.
 - **Phone page does not open**: same Wi-Fi? Phone remote ON? Restart Kodi after turning it on.
 - **Free some space**: Synkodi → *Clean up*.

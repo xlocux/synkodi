@@ -33,10 +33,19 @@ Prefer the remote? **Configure** lets you type repository, token and name by han
 
 Favourites, the Stream4Me library and resume points, Stream4Me and World Live TV settings, and **the menus**: skin settings (which home buttons show) and custom menu entries. Not synced: audio/video settings of each TV (`guisettings.xml`), passwords, keymaps.
 
+## Menus between TVs
+
+Set up the menus on one TV (*Settings → Interface → Skin*: which home buttons show) and the others follow.
+
+1. On the TV you changed: **Synkodi → Sync now**.
+2. On the other TV: **Synkodi → Sync now** (or **Receive only**), then restart Kodi so the skin reads it.
+
+Skip step 1 and 2 and it still happens by itself: the full sync runs at start and every 30 minutes. The light sync (every minute) only covers favourites and resume points.
+
 ## What happens next
 
 - Light sync (resume points, favourites): when playback stops, and every minute.
-- Full sync: at start and every 30 minutes (configurable).
+- Full sync (everything else, menus included): at start and every 30 minutes (configurable), or **Sync now**.
 - The token stays on the device and is never synced.
 - A sync that would delete too much is refused and you are notified.
 
