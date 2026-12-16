@@ -37,6 +37,9 @@ DEFAULT_MANIFEST = {
         'sources.xml',
         'addon_data/plugin.video.s4me/**',
         'addon_data/plugin.video.wltvhelper/**',
+        # Kodi menus: skin settings and custom menu entries (not guisettings.xml: it holds per-TV audio/video settings)
+        'addon_data/skin.*/**',
+        'addon_data/script.skinshortcuts/**',
     ],
     'exclude': [
         '**/cache/**', '**/.cache/**', '**/temp/**', '**/tmp/**',
@@ -54,7 +57,8 @@ NEVER = [
     '**/*.pem', '**/*.key', '**/*.p12',
 ]
 # the local ceiling: whatever the (remote) manifest includes, only these are ever written
-ALLOWED = ['sources.xml', 'addon_data/plugin.video.s4me/**', 'addon_data/plugin.video.wltvhelper/**']
+ALLOWED = ['sources.xml', 'addon_data/plugin.video.s4me/**', 'addon_data/plugin.video.wltvhelper/**',
+           'addon_data/skin.*/**', 'addon_data/script.skinshortcuts/**']
 KEEP_BACKUPS_DAYS = 30
 MAX_DELETES = 50    # more deletions than this in one sync are refused (see Refused)
 

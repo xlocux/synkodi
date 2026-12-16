@@ -29,6 +29,10 @@ The token lets Synkodi write to that one repository and nothing else.
 
 Prefer the remote? **Configure** lets you type repository, token and name by hand.
 
+## What is synced
+
+Favourites, the Stream4Me library and resume points, Stream4Me and World Live TV settings, and **the menus**: skin settings (which home buttons show) and custom menu entries. Not synced: audio/video settings of each TV (`guisettings.xml`), passwords, keymaps.
+
 ## What happens next
 
 - Light sync (resume points, favourites): when playback stops, and every minute.

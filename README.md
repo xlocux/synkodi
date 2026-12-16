@@ -37,7 +37,7 @@ Synkodi keeps several Firesticks aligned through a **private GitHub repo** (e.g.
 The GitHub token is kept in Kodi's app-private folder (not in the shared `Android/data` area, where other apps and adb can read it) and is **never synced**; the setting only shows `(stored privately)`.
 
 Safety and resource limits (all local, the remote manifest cannot lift them):
-- only `sources.xml` and the Stream4Me / World Live TV Helper data folders can be written, whatever `synkodi.json` says;
+- only `sources.xml`, the Stream4Me / World Live TV Helper data folders and the skin / custom-menu settings (`skin.*`, `script.skinshortcuts`) can be written, whatever `synkodi.json` says;
 - a sync that would delete more than `max_deletes` files (default 50), or that would empty favourites / watched state, is refused and you are notified;
 - file contents are read only when needed, the first-sync zip goes to disk, and `state.json` is written once per sync;
 - a light sync costs a single request when nothing changed on GitHub or on the device;
